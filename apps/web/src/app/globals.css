@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night-950: #0b1020;
+  --color-night-900: #121a33;
+  --color-night-800: #1c2647;
+  --color-lantern-400: #fbbf24;
+  --color-lantern-500: #f59e0b;
+}
+
+body {
+  @apply bg-night-950 text-slate-100 antialiased;
+}

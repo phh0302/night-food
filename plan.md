@@ -1,0 +1,319 @@
+# Night Food – Kế hoạch dự án
+
+Web đặt đồ ăn đêm theo **mô hình A (sàn đơn giản)**: quán tự đăng menu, khách đặt đơn, quán tự giao hoặc khách đến lấy. Nền tảng không quản lý shipper.
+
+---
+
+## 1. Mục tiêu
+
+- Có một sản phẩm **chạy thật trên domain riêng**, có HTTPS, dùng được trên điện thoại (PWA).
+- 2–3 quán quen dùng thử thật sau khoảng 5 tuần.
+- Dùng làm dự án chủ lực trong portfolio Fiverr: realtime, phân quyền 3 vai trò, tác vụ nền, deploy.
+
+### Ngoài phạm vi bản MVP
+
+- Shipper, điều phối giao hàng
+- Thanh toán online qua cổng (chỉ COD trước, VietQR làm sau)
+- App native (dùng PWA thay thế)
+- Mã giảm giá, chương trình khuyến mãi
+
+---
+
+## 2. Vai trò người dùng
+
+| Vai trò                 | Làm được gì                                                            |
+| ----------------------- | ---------------------------------------------------------------------- |
+| **Khách** (customer)    | Xem quán đang mở, xem menu, đặt đơn, theo dõi đơn, xem lịch sử đơn     |
+| **Chủ quán** (merchant) | Tạo quán, cài giờ mở cửa, quản lý menu, bật/tắt món, nhận và xử lý đơn |
+| **Admin**               | Duyệt hoặc khoá quán, xem thống kê, xử lý khiếu nại                    |
+
+---
+
+## 3. Tech stack
+
+| Phần             | Công nghệ                                                        |
+| ---------------- | ---------------------------------------------------------------- |
+| Backend          | NestJS (TypeScript), Prisma ORM                                  |
+| Database         | PostgreSQL 16                                                    |
+| Cache / hàng đợi | Redis + BullMQ                                                   |
+| Realtime         | Socket.IO                                                        |
+| Frontend         | Next.js (App Router), Tailwind CSS, PWA                          |
+| Bản đồ           | Leaflet + OpenStreetMap                                          |
+| Hạ tầng          | VPS Ubuntu, Docker Compose, Nginx, Let's Encrypt, Cloudflare DNS |
+| CI/CD            | GitHub Actions                                                   |
+
+### Cấu trúc thư mục (monorepo)
+
+```
+night-food/
+├── apps/
+│   ├── api/          # NestJS
+│   └── web/          # Next.js (khách + quán + admin, chia theo route)
+├── packages/
+│   └── shared/       # type, enum, hằng số dùng chung (OrderStatus, ...)
+├── docker/
+│   ├── nginx/
+│   └── postgres/
+├── docker-compose.yml
+├── docker-compose.prod.yml
+├── .env.example
+└── plan.md
+```
+
+---
+
+## 4. Luồng đặt đơn
+
+```
+Khách chọn quán đang mở → thêm món vào giỏ → chọn Giao / Tự lấy → đặt đơn (COD)
+        ↓
+Quán nhận thông báo (có chuông) → Nhận đơn / Từ chối
+        ↓ (không phản hồi sau 5 phút → EXPIRED, báo khách)
+Đang chuẩn bị → Sẵn sàng (tự lấy) / Đang giao (quán giao)
+        ↓
+Hoàn thành
+```
+
+### Trạng thái đơn
+
+| Từ                     | Sang                                   | Ai làm                      |
+| ---------------------- | -------------------------------------- | --------------------------- |
+| —                      | `PENDING`                              | Khách đặt đơn               |
+| `PENDING`              | `ACCEPTED` / `REJECTED`                | Quán                        |
+| `PENDING`              | `CANCELLED`                            | Khách (chỉ khi còn PENDING) |
+| `PENDING`              | `EXPIRED`                              | Hệ thống (job trễ 5 phút)   |
+| `ACCEPTED`             | `PREPARING`                            | Quán                        |
+| `PREPARING`            | `READY` (tự lấy) / `DELIVERING` (giao) | Quán                        |
+| `READY` / `DELIVERING` | `COMPLETED`                            | Quán                        |
+
+Mọi lần đổi trạng thái đều phải: kiểm tra chuyển trạng thái có hợp lệ, ghi `order_status_logs`, phát sự kiện socket.
+
+---
+
+## 5. Database
+
+```sql
+users        (id, phone UNIQUE, name, password_hash,
+              role ENUM('customer','merchant','admin'), created_at)
+
+stores       (id, owner_id → users, name, slug UNIQUE, address, lat, lng, phone,
+              fulfillment ENUM('delivery','pickup','both'),
+              delivery_radius_km, delivery_fee, min_order,
+              status ENUM('pending','approved','suspended'),
+              is_accepting_orders BOOLEAN, created_at)
+
+store_hours  (id, store_id, day_of_week 0-6, open_time, close_time)
+              -- close_time < open_time = mở qua nửa đêm
+
+categories   (id, store_id, name, sort_order)
+
+menu_items   (id, store_id, category_id, name, description, price,
+              image_url, is_available, sort_order)
+
+option_groups(id, menu_item_id, name, min_select, max_select)
+options      (id, group_id, name, extra_price)
+
+orders       (id, code UNIQUE, customer_id, store_id, status,
+              fulfillment ENUM('delivery','pickup'),
+              delivery_address, lat, lng, customer_phone, note,
+              subtotal, delivery_fee, total,
+              payment_method ENUM('cod','bank_transfer'), payment_status,
+              created_at, accepted_at, completed_at, cancel_reason)
+
+order_items  (id, order_id, menu_item_id,
+              name_snapshot, price_snapshot, quantity, options_snapshot JSONB)
+
+order_status_logs (id, order_id, from_status, to_status, changed_by, created_at)
+```
+
+### Quy tắc quan trọng
+
+- **Tiền** lưu bằng số nguyên (VND), không dùng float.
+- **Giá trong đơn** luôn lấy từ snapshot `order_items`, không join về `menu_items`.
+- **Tổng tiền** do server tính lại từ DB, không tin số tiền client gửi lên.
+- **Múi giờ**: mọi logic giờ mở cửa tính theo `Asia/Ho_Chi_Minh`.
+
+### Truy vấn "quán đang mở" (kể cả qua nửa đêm)
+
+```sql
+SELECT s.* FROM stores s
+JOIN store_hours h ON h.store_id = s.id
+WHERE s.status = 'approved' AND s.is_accepting_orders
+AND (
+  (h.open_time < h.close_time AND h.day_of_week = :today
+     AND :now BETWEEN h.open_time AND h.close_time)
+  OR (h.open_time > h.close_time AND h.day_of_week = :today
+     AND :now >= h.open_time)
+  OR (h.open_time > h.close_time AND h.day_of_week = :yesterday
+     AND :now < h.close_time)
+);
+```
+
+---
+
+## 6. API chính
+
+### Auth
+
+- `POST /auth/register` – đăng ký bằng số điện thoại + mật khẩu
+- `POST /auth/login` – trả access token + refresh token
+- `POST /auth/refresh`
+- `GET  /auth/me`
+
+### Khách
+
+- `GET  /stores?open_now=true&lat=&lng=` – danh sách quán
+- `GET  /stores/:slug` – chi tiết quán + menu
+- `POST /orders` – tạo đơn
+- `GET  /orders/me` – lịch sử đơn
+- `GET  /orders/:id`
+- `POST /orders/:id/cancel`
+
+### Chủ quán
+
+- `POST/PATCH /merchant/store` – tạo / sửa quán
+- `PUT  /merchant/store/hours`
+- `PATCH /merchant/store/accepting` – bật/tắt nhận đơn
+- CRUD `/merchant/categories`, `/merchant/menu-items`, `/merchant/option-groups`
+- `PATCH /merchant/menu-items/:id/availability`
+- `GET  /merchant/orders?status=`
+- `PATCH /merchant/orders/:id/status`
+
+### Admin
+
+- `GET  /admin/stores?status=pending`
+- `PATCH /admin/stores/:id/status`
+- `GET  /admin/stats`
+
+### Socket.IO
+
+| Room         | Sự kiện                        |
+| ------------ | ------------------------------ |
+| `store:{id}` | `order:new`, `order:cancelled` |
+| `order:{id}` | `order:status_changed`         |
+
+---
+
+## 7. Lộ trình làm việc
+
+Đánh dấu `[x]` khi xong. Mỗi giai đoạn kết thúc bằng một bản chạy được.
+
+### Giai đoạn 0 – Chuẩn bị (1–2 ngày)
+
+> Đã có thêm: CI GitHub Actions, package `shared` với bảng chuyển trạng thái đơn và test.
+
+- [ ] Tạo repo GitHub `night-food`, bảo vệ nhánh `main`
+- [x] Khởi tạo monorepo (pnpm workspaces), thêm `apps/api`, `apps/web`, `packages/shared`
+- [x] `docker-compose.yml` cho Postgres + Redis chạy local
+- [x] ESLint + Prettier + Husky (lint trước khi commit)
+- [x] `.env.example` đủ các biến cần thiết
+- [x] README: cách chạy dự án local
+
+### Giai đoạn 1 – Nền tảng và đăng nhập (tuần 1)
+
+- [ ] Prisma schema đầy đủ theo mục 5, chạy migration đầu tiên
+- [ ] Seed dữ liệu mẫu: 1 admin, 3 quán, mỗi quán 10 món, có quán mở qua nửa đêm
+- [ ] Module Auth: đăng ký, đăng nhập, refresh token, guard theo vai trò
+- [ ] Web: trang đăng nhập / đăng ký, lưu phiên, chuyển hướng theo vai trò
+- [ ] **Bản chạy được:** đăng nhập bằng 3 vai trò, mỗi vai trò vào đúng trang của mình
+
+### Giai đoạn 2 – Phía quán và admin (tuần 2)
+
+- [ ] API + giao diện tạo / sửa quán (chọn vị trí trên bản đồ Leaflet)
+- [ ] Cài giờ mở cửa theo từng ngày, hỗ trợ ca qua nửa đêm
+- [ ] CRUD danh mục, món, nhóm tuỳ chọn, tuỳ chọn
+- [ ] Upload ảnh món (lưu local, sau chuyển sang S3/R2 nếu cần)
+- [ ] Bật/tắt món hết hàng, bật/tắt nhận đơn
+- [ ] Admin: danh sách quán chờ duyệt, duyệt / khoá quán
+- [ ] Unit test cho hàm "quán đang mở" (đủ các ca: thường, qua đêm, đúng nửa đêm, Chủ nhật sang thứ Hai)
+- [ ] **Bản chạy được:** chủ quán tự dựng xong menu, admin duyệt, quán hiện ra công khai
+
+### Giai đoạn 3 – Phía khách và đặt đơn (tuần 3)
+
+- [ ] Trang chủ: danh sách quán đang mở, sắp theo khoảng cách
+- [ ] Trang quán: menu theo danh mục, popup chọn tuỳ chọn món
+- [ ] Giỏ hàng (lưu localStorage, chỉ chứa món của một quán)
+- [ ] Trang thanh toán: chọn giao / tự lấy, địa chỉ, ghi chú, COD
+- [ ] API tạo đơn: kiểm tra quán đang mở, món còn hàng, đơn tối thiểu, bán kính giao, tính lại tiền
+- [ ] Trang chi tiết đơn + lịch sử đơn
+- [ ] Huỷ đơn khi còn `PENDING`
+- [ ] **Bản chạy được:** khách đặt đơn trọn vẹn, đơn xuất hiện trong DB
+
+### Giai đoạn 4 – Realtime và tác vụ nền (tuần 4)
+
+- [ ] Socket.IO gateway có xác thực JWT, join room theo vai trò
+- [ ] Màn hình đơn của quán: đơn mới hiện ngay, có âm thanh, nút Nhận / Từ chối
+- [ ] Cập nhật trạng thái đơn, ghi log, phát sự kiện cho khách
+- [ ] BullMQ: job trễ 5 phút tự chuyển `EXPIRED`
+- [ ] PWA: manifest, service worker, cài lên màn hình chính
+- [ ] Web Push cho quán khi có đơn mới
+- [ ] **Bản chạy được:** mở 2 điện thoại (khách + quán), đặt và xử lý đơn theo thời gian thực
+
+### Giai đoạn 5 – Deploy lên domain thật (tuần 5)
+
+- [ ] Mua domain, trỏ DNS qua Cloudflare
+- [ ] Thuê VPS (Ubuntu, tối thiểu 2 GB RAM), tạo user riêng, tắt đăng nhập root, bật firewall (chỉ mở 22, 80, 443)
+- [ ] Cài Docker, viết `docker-compose.prod.yml`
+- [ ] Nginx reverse proxy: `domain.com` → web, `api.domain.com` → api, hỗ trợ WebSocket
+- [ ] SSL bằng Let's Encrypt (certbot), tự gia hạn
+- [ ] Sao lưu Postgres tự động hằng ngày (cron + `pg_dump`), giữ 7 bản
+- [ ] GitHub Actions: lint + test khi mở PR, deploy khi merge vào `main`
+- [ ] Theo dõi lỗi (Sentry bản miễn phí) và uptime (UptimeRobot)
+- [ ] **Bản chạy được:** truy cập qua HTTPS trên domain thật
+
+### Giai đoạn 6 – Thử nghiệm với quán thật (tuần 6)
+
+- [ ] Gặp 2–3 quán quen, nhập menu giúp họ
+- [ ] Hướng dẫn chủ quán cài PWA và bật thông báo
+- [ ] Theo dõi đơn thật trong 1–2 tuần, ghi lại lỗi và góp ý
+- [ ] Sửa các lỗi ưu tiên cao
+
+### Sau MVP (chọn theo góp ý thực tế)
+
+- [ ] OTP xác thực số điện thoại, giới hạn COD cho tài khoản mới
+- [ ] Thanh toán chuyển khoản bằng VietQR, tự đối soát (Casso / SePay)
+- [ ] Đánh giá quán và món
+- [ ] Thống kê doanh thu cho chủ quán
+- [ ] Tìm kiếm món theo tên
+- [ ] Gom đơn theo khung giờ (mô hình C)
+
+---
+
+## 8. Quy trình làm việc hằng ngày
+
+### Git
+
+- Nhánh: `main` (luôn deploy được), làm việc trên `feat/...`, `fix/...`, `chore/...`
+- Commit theo Conventional Commits: `feat(order): tự huỷ đơn quá hạn`
+- Mỗi tính năng một Pull Request, tự review lại diff trước khi merge
+- Không commit file `.env`
+
+### Một vòng làm một tính năng
+
+1. Chọn một mục `[ ]` trong lộ trình, tạo nhánh mới
+2. Viết hoặc cập nhật schema / API trước, rồi mới làm giao diện
+3. Viết test cho phần logic (tính tiền, chuyển trạng thái, giờ mở cửa)
+4. Chạy thử tay trên điện thoại (giao diện mobile là chính)
+5. Mở PR, CI xanh thì merge
+6. Đánh dấu `[x]` trong file này
+
+### Định nghĩa "xong" (Definition of Done)
+
+- Chạy đúng trên mobile và desktop
+- Có kiểm tra dữ liệu đầu vào (class-validator ở API, zod ở form)
+- Có xử lý lỗi và trạng thái đang tải trên giao diện
+- Logic quan trọng có test
+- Không còn lỗi lint, không còn `console.log` thừa
+
+---
+
+## 9. Rủi ro và cách xử lý
+
+| Rủi ro                     | Cách xử lý                                                                  |
+| -------------------------- | --------------------------------------------------------------------------- |
+| Không có quán tham gia     | Bắt đầu với quán quen, nhập menu giúp, miễn phí giai đoạn đầu               |
+| Quán quên xác nhận đơn     | Âm thanh lặp lại, Web Push, tự huỷ sau 5 phút                               |
+| Đơn ảo, bom hàng           | OTP, giới hạn COD cho tài khoản mới, cho quán chặn khách                    |
+| Sai giờ mở cửa qua nửa đêm | Unit test đủ ca, luôn dùng múi giờ `Asia/Ho_Chi_Minh`                       |
+| Mất dữ liệu                | Sao lưu hằng ngày, thử khôi phục ít nhất một lần                            |
+| Lộ thông tin khách         | HTTPS, không trả số điện thoại khách cho quán khác, giới hạn tốc độ request |
