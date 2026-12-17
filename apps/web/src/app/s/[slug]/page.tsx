@@ -3,14 +3,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StoreMenu } from '@/components/store/store-menu';
-import { API_URL } from '@/lib/api';
+import { SERVER_API_URL } from '@/lib/server-api';
 import { describeToday } from '@/lib/hours';
 import type { PublicStoreDetail } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 async function getStore(slug: string): Promise<PublicStoreDetail | null> {
-  const res = await fetch(`${API_URL}/stores/${encodeURIComponent(slug)}`, { cache: 'no-store' });
+  const res = await fetch(`${SERVER_API_URL}/stores/${encodeURIComponent(slug)}`, {
+    cache: 'no-store',
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Không tải được quán (${res.status})`);
   return (await res.json()) as PublicStoreDetail;

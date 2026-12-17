@@ -69,6 +69,20 @@ CI trên GitHub Actions chạy lint, typecheck, test và build cho mỗi PR.
 - Mỗi lần refresh sẽ đổi sang token mới. Nếu token cũ bị dùng lại sau hơn 1 phút → coi như bị đánh cắp, thu hồi mọi phiên của tài khoản đó.
 - Mọi route API mặc định cần đăng nhập. Route công khai dùng `@Public()`, giới hạn vai trò dùng `@Roles('merchant')`.
 
+## Đưa lên Internet
+
+Xem **[DEPLOY.md](./DEPLOY.md)**: mua domain, cài VPS, HTTPS tự động, sao lưu, tự deploy từ GitHub.
+
+| File                                         | Dùng để                                |
+| -------------------------------------------- | -------------------------------------- |
+| `apps/api/Dockerfile`, `apps/web/Dockerfile` | Đóng gói API và Web thành image Docker |
+| `docker-compose.prod.yml`                    | Chạy toàn bộ hệ thống trên VPS         |
+| `deploy/Caddyfile`                           | Reverse proxy + HTTPS tự động          |
+| `deploy/server-setup.sh`                     | Cài VPS Ubuntu mới (chạy 1 lần)        |
+| `deploy/deploy.sh`                           | Cập nhật lên code mới nhất             |
+| `deploy/backup.sh`                           | Sao lưu database                       |
+| `.env.production.example`                    | Mẫu cấu hình máy chủ thật              |
+
 ## Realtime, tự huỷ đơn và thông báo
 
 - **Realtime (Socket.IO):** trình duyệt kết nối kèm access token. Chủ quán nhận `order:new` và `order:updated` của quán mình, khách nhận `order:updated` của đơn mình.

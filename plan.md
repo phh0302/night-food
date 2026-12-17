@@ -282,15 +282,30 @@ AND (
 
 ### Giai đoạn 5 – Deploy lên domain thật (tuần 5)
 
-- [ ] Mua domain, trỏ DNS qua Cloudflare
-- [ ] Thuê VPS (Ubuntu, tối thiểu 2 GB RAM), tạo user riêng, tắt đăng nhập root, bật firewall (chỉ mở 22, 80, 443)
-- [ ] Cài Docker, viết `docker-compose.prod.yml`
-- [ ] Nginx reverse proxy: `domain.com` → web, `api.domain.com` → api, hỗ trợ WebSocket
-- [ ] SSL bằng Let's Encrypt (certbot), tự gia hạn
-- [ ] Sao lưu Postgres tự động hằng ngày (cron + `pg_dump`), giữ 7 bản
-- [ ] GitHub Actions: lint + test khi mở PR, deploy khi merge vào `main`
-- [ ] Theo dõi lỗi (Sentry bản miễn phí) và uptime (UptimeRobot)
-- [ ] **Bản chạy được:** truy cập qua HTTPS trên domain thật
+> Hướng dẫn từng bước: **[DEPLOY.md](./DEPLOY.md)**. Phần cấu hình đã viết sẵn và kiểm tra; phần trên máy chủ thật bạn làm theo hướng dẫn.
+> Dùng **Caddy** thay cho Nginx + certbot: tự xin và gia hạn HTTPS, tự chuyển tiếp WebSocket, ít cấu hình hơn (CR-007).
+
+**Chuẩn bị (đã xong):**
+
+- [x] Dockerfile cho API và Web (build nhiều tầng, chạy bằng user thường, có healthcheck)
+- [x] `docker-compose.prod.yml`: Postgres, Redis, API, Web, Caddy, sao lưu; database không mở cổng ra ngoài
+- [x] Caddy reverse proxy: `domain.com` → web, `api.domain.com` → api + WebSocket, HTTPS tự động, header bảo mật
+- [x] Sao lưu Postgres mỗi ngày 03:30 (`pg_dump`), giữ 7 ngày, tự sao lưu trước mỗi lần deploy; đã thử khôi phục
+- [x] Script cài VPS: user riêng, Docker, swap 2GB, tường lửa (22, 80, 443), tự vá bảo mật, fail2ban, tắt đăng nhập root
+- [x] Script deploy: lấy code mới → sao lưu → build → khởi động lại → chờ healthcheck → dọn image cũ
+- [x] GitHub Actions: lint + test khi mở PR, tự deploy khi CI trên `main` xanh
+- [x] Lệnh tạo tài khoản admin trên máy chủ thật (seed bị chặn khi chạy production)
+
+**Trên máy chủ thật (bạn làm theo DEPLOY.md):**
+
+- [ ] Mua domain, tạo 3 bản ghi DNS (`@`, `www`, `api`) – DEPLOY.md bước 1
+- [ ] Thuê VPS Ubuntu 24.04 ≥ 2GB RAM, chạy `server-setup.sh` – bước 2
+- [ ] Clone repo, điền `.env.production`, chạy `bash deploy/deploy.sh` lần đầu – bước 3–5
+- [ ] Tạo tài khoản admin – bước 6
+- [ ] Thêm 3 secret GitHub để tự deploy – bước 8
+- [ ] Theo dõi uptime bằng UptimeRobot – bước 9
+- [ ] (Tuỳ chọn) Theo dõi lỗi bằng Sentry
+- [ ] **Bản chạy được:** truy cập qua HTTPS trên domain thật, đặt và nhận đơn trên 2 điện thoại thật
 
 ### Giai đoạn 6 – Thử nghiệm với quán thật (tuần 6)
 
@@ -428,39 +443,42 @@ Bỏ theo 2 bước, **ẩn trước, xoá sau**, để lỡ cần lại thì b�
 Dùng khi muốn thêm / bỏ: biết ngay code nằm ở đâu và bỏ cái này thì kéo theo cái gì.
 Trạng thái: ✅ đang dùng · ⏸ đang ẩn · ❌ đã bỏ
 
-| Tính năng                       | Code chính                                                               | Phụ thuộc vào        | Bỏ được không?                                     | Trạng thái |
-| ------------------------------- | ------------------------------------------------------------------------ | -------------------- | -------------------------------------------------- | ---------- |
-| Đăng nhập / đăng ký (3 vai trò) | `api/src/auth`, `web/src/lib/auth.tsx`, `web/src/app/(auth)`             | —                    | ❌ Nền tảng, mọi thứ cần                           | ✅         |
-| Tạo / sửa quán + bản đồ         | `api/src/stores`, `web/src/components/merchant/store-form.tsx`           | Đăng nhập            | ❌ Cốt lõi                                         | ✅         |
-| Giờ mở cửa (ca qua đêm)         | `shared/src/opening-hours.ts`, `web/src/app/merchant/hours`              | Quán                 | ⚠️ Bỏ thì phải đổi luật "quán đang mở" khi đặt đơn | ✅         |
-| Menu: danh mục, món             | `api/src/menu`, `web/src/app/merchant/menu`                              | Quán                 | ❌ Cốt lõi                                         | ✅         |
-| Tuỳ chọn món (size, topping)    | `menu.dto.ts`, `item-form.tsx`, `option-picker.tsx`, `orders/pricing.ts` | Menu                 | ✅ Được (đơn cũ vẫn giữ bản chụp)                  | ✅         |
-| Ảnh món (upload)                | `api/src/uploads`, `item-form.tsx`                                       | Menu                 | ✅ Được                                            | ✅         |
-| Admin duyệt quán                | `api/src/admin`, `web/src/app/admin`                                     | Quán                 | ⚠️ Bỏ thì quán mới phải tự động được duyệt         | ✅         |
-| Danh sách quán + "Gần tôi"      | `stores.service.ts` (`listPublic`), `web/src/components/store-list.tsx`  | Quán, giờ mở cửa     | ✅ "Gần tôi" bỏ riêng được                         | ✅         |
-| Giỏ hàng                        | `web/src/lib/cart.tsx`, `web/src/app/cart`                               | Menu                 | ❌ Cốt lõi                                         | ✅         |
-| Giao hàng (phí ship, bán kính)  | `orders/pricing.ts`, `cart/page.tsx`, `store-form.tsx`                   | Quán, bản đồ         | ✅ Được, chỉ giữ tự đến lấy                        | ✅         |
-| Tự đến lấy                      | `orders/pricing.ts`, `cart/page.tsx`                                     | Quán                 | ✅ Được, chỉ giữ giao hàng                         | ✅         |
-| Đặt đơn COD + chống spam        | `api/src/orders`                                                         | Giỏ hàng, giờ mở cửa | ❌ Cốt lõi                                         | ✅         |
-| Khách huỷ đơn                   | `orders.service.ts` (`cancelByCustomer`), `orders/[id]/page.tsx`         | Đặt đơn              | ✅ Được                                            | ✅         |
-| Lịch sử đơn của khách           | `web/src/app/orders/page.tsx`                                            | Đặt đơn              | ✅ Được                                            | ✅         |
-| Màn hình đơn của quán           | `merchant-orders.controller.ts`, `web/src/app/merchant/orders`           | Đặt đơn              | ❌ Không có thì quán không nhận được đơn           | ✅         |
-| Realtime (Socket.IO)            | `api/src/realtime`, `web/src/lib/socket.ts`                              | Đăng nhập            | ⚠️ Bỏ thì quay về hỏi lại server định kỳ           | ✅         |
-| Chuông báo đơn mới              | `web/src/lib/chime.ts`, `orders-context.tsx`                             | Realtime             | ✅ Được                                            | ✅         |
-| Tự huỷ đơn sau 5 phút           | `orders/order-expiry*.ts` (BullMQ + quét DB)                             | Đặt đơn, Redis       | ⚠️ Bỏ thì đơn có thể treo "chờ" mãi                | ✅         |
-| Thông báo đẩy (Web Push)        | `api/src/push`, `web/src/lib/push.ts`, `public/sw.js`                    | Đăng nhập            | ✅ Được (hoặc chỉ cần không đặt VAPID key)         | ✅         |
-| Cài như app (PWA)               | `web/src/app/manifest.ts`, `public/icons`, `public/sw.js`                | —                    | ✅ Được (giữ `sw.js` nếu còn dùng thông báo đẩy)   | ✅         |
+| Tính năng                                             | Code chính                                                                                | Phụ thuộc vào        | Bỏ được không?                                     | Trạng thái |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------- | ---------- |
+| Đăng nhập / đăng ký (3 vai trò)                       | `api/src/auth`, `web/src/lib/auth.tsx`, `web/src/app/(auth)`                              | —                    | ❌ Nền tảng, mọi thứ cần                           | ✅         |
+| Tạo / sửa quán + bản đồ                               | `api/src/stores`, `web/src/components/merchant/store-form.tsx`                            | Đăng nhập            | ❌ Cốt lõi                                         | ✅         |
+| Giờ mở cửa (ca qua đêm)                               | `shared/src/opening-hours.ts`, `web/src/app/merchant/hours`                               | Quán                 | ⚠️ Bỏ thì phải đổi luật "quán đang mở" khi đặt đơn | ✅         |
+| Menu: danh mục, món                                   | `api/src/menu`, `web/src/app/merchant/menu`                                               | Quán                 | ❌ Cốt lõi                                         | ✅         |
+| Tuỳ chọn món (size, topping)                          | `menu.dto.ts`, `item-form.tsx`, `option-picker.tsx`, `orders/pricing.ts`                  | Menu                 | ✅ Được (đơn cũ vẫn giữ bản chụp)                  | ✅         |
+| Ảnh món (upload)                                      | `api/src/uploads`, `item-form.tsx`                                                        | Menu                 | ✅ Được                                            | ✅         |
+| Admin duyệt quán                                      | `api/src/admin`, `web/src/app/admin`                                                      | Quán                 | ⚠️ Bỏ thì quán mới phải tự động được duyệt         | ✅         |
+| Danh sách quán + "Gần tôi"                            | `stores.service.ts` (`listPublic`), `web/src/components/store-list.tsx`                   | Quán, giờ mở cửa     | ✅ "Gần tôi" bỏ riêng được                         | ✅         |
+| Giỏ hàng                                              | `web/src/lib/cart.tsx`, `web/src/app/cart`                                                | Menu                 | ❌ Cốt lõi                                         | ✅         |
+| Giao hàng (phí ship, bán kính)                        | `orders/pricing.ts`, `cart/page.tsx`, `store-form.tsx`                                    | Quán, bản đồ         | ✅ Được, chỉ giữ tự đến lấy                        | ✅         |
+| Tự đến lấy                                            | `orders/pricing.ts`, `cart/page.tsx`                                                      | Quán                 | ✅ Được, chỉ giữ giao hàng                         | ✅         |
+| Đặt đơn COD + chống spam                              | `api/src/orders`                                                                          | Giỏ hàng, giờ mở cửa | ❌ Cốt lõi                                         | ✅         |
+| Khách huỷ đơn                                         | `orders.service.ts` (`cancelByCustomer`), `orders/[id]/page.tsx`                          | Đặt đơn              | ✅ Được                                            | ✅         |
+| Lịch sử đơn của khách                                 | `web/src/app/orders/page.tsx`                                                             | Đặt đơn              | ✅ Được                                            | ✅         |
+| Màn hình đơn của quán                                 | `merchant-orders.controller.ts`, `web/src/app/merchant/orders`                            | Đặt đơn              | ❌ Không có thì quán không nhận được đơn           | ✅         |
+| Realtime (Socket.IO)                                  | `api/src/realtime`, `web/src/lib/socket.ts`                                               | Đăng nhập            | ⚠️ Bỏ thì quay về hỏi lại server định kỳ           | ✅         |
+| Chuông báo đơn mới                                    | `web/src/lib/chime.ts`, `orders-context.tsx`                                              | Realtime             | ✅ Được                                            | ✅         |
+| Tự huỷ đơn sau 5 phút                                 | `orders/order-expiry*.ts` (BullMQ + quét DB)                                              | Đặt đơn, Redis       | ⚠️ Bỏ thì đơn có thể treo "chờ" mãi                | ✅         |
+| Thông báo đẩy (Web Push)                              | `api/src/push`, `web/src/lib/push.ts`, `public/sw.js`                                     | Đăng nhập            | ✅ Được (hoặc chỉ cần không đặt VAPID key)         | ✅         |
+| Deploy production (Docker, Caddy, sao lưu, tự deploy) | `apps/*/Dockerfile`, `docker-compose.prod.yml`, `deploy/`, `.github/workflows/deploy.yml` | —                    | ❌ Cần để web chạy thật                            | ✅         |
+| Cài như app (PWA)                                     | `web/src/app/manifest.ts`, `public/icons`, `public/sw.js`                                 | —                    | ✅ Được (giữ `sw.js` nếu còn dùng thông báo đẩy)   | ✅         |
 
 ## 11. Nhật ký yêu cầu chỉnh sửa
 
 Trạng thái: 📝 mới · 🔧 đang làm · ✅ xong · ⏸ để sau · ❌ không làm
 
-| Mã     | Giai đoạn | Loại          | Hiện tại → Mong muốn (hoặc thêm / bỏ gì)                                     | Trạng thái | Ghi chú                                         |
-| ------ | --------- | ------------- | ---------------------------------------------------------------------------- | ---------- | ----------------------------------------------- |
-| CR-001 | 0         | 🔴 Lỗi chặn   | API không chạy sau khi giải nén (`Cannot find module dist/main`) → chạy được | ✅         | Bỏ `incremental` trong `apps/api/tsconfig.json` |
-| CR-002 | 1         | 🟡 Thay đổi   | Prisma (không tải được engine) → Drizzle ORM                                 | ✅         | Ghi chú ở giai đoạn 1                           |
-| CR-003 | 2         | 🟠 Lỗi thường | Chọn vị trí trên bản đồ xong vẫn báo "chưa chọn vị trí" → lỗi tự mất         | ✅         | Áp dụng cho mọi form: sửa ô nào, lỗi ô đó mất   |
-| CR-004 | 3         | 🟠 Lỗi thường | Bản đồ ở trang thanh toán đè lên thanh menu khi cuộn → nằm dưới              | ✅         |                                                 |
-| CR-005 | 4         | 🟠 Lỗi thường | Bấm "Nhận đơn" xong nút bước tiếp kẹt "Đang xử lý…" → bấm tiếp được          | ✅         |                                                 |
-| CR-006 | 4         | 🟠 Lỗi thường | Tắt API bị treo khi Redis không chạy → tắt trong vài giây                    | ✅         |                                                 |
-| CR-007 |           |               |                                                                              | 📝         | _Yêu cầu tiếp theo ghi vào đây_                 |
+| Mã     | Giai đoạn | Loại          | Hiện tại → Mong muốn (hoặc thêm / bỏ gì)                                       | Trạng thái | Ghi chú                                         |
+| ------ | --------- | ------------- | ------------------------------------------------------------------------------ | ---------- | ----------------------------------------------- |
+| CR-001 | 0         | 🔴 Lỗi chặn   | API không chạy sau khi giải nén (`Cannot find module dist/main`) → chạy được   | ✅         | Bỏ `incremental` trong `apps/api/tsconfig.json` |
+| CR-002 | 1         | 🟡 Thay đổi   | Prisma (không tải được engine) → Drizzle ORM                                   | ✅         | Ghi chú ở giai đoạn 1                           |
+| CR-003 | 2         | 🟠 Lỗi thường | Chọn vị trí trên bản đồ xong vẫn báo "chưa chọn vị trí" → lỗi tự mất           | ✅         | Áp dụng cho mọi form: sửa ô nào, lỗi ô đó mất   |
+| CR-004 | 3         | 🟠 Lỗi thường | Bản đồ ở trang thanh toán đè lên thanh menu khi cuộn → nằm dưới                | ✅         |                                                 |
+| CR-005 | 4         | 🟠 Lỗi thường | Bấm "Nhận đơn" xong nút bước tiếp kẹt "Đang xử lý…" → bấm tiếp được            | ✅         |                                                 |
+| CR-006 | 4         | 🟠 Lỗi thường | Tắt API bị treo khi Redis không chạy → tắt trong vài giây                      | ✅         |                                                 |
+| CR-007 | 5         | 🟡 Thay đổi   | Nginx + certbot → Caddy (HTTPS tự động, ít cấu hình)                           | ✅         | Ghi chú ở giai đoạn 5                           |
+| CR-008 | 5         | 🟠 Lỗi thường | `deploy.sh` tự ghi đè chính nó khi lấy code mới → chạy lại bằng bản mới tải về | ✅         | Phát hiện khi chạy thử deploy                   |
+| CR-009 |           |               |                                                                                | 📝         | _Yêu cầu tiếp theo ghi vào đây_                 |

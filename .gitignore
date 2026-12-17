@@ -7,6 +7,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
 .DS_Store
 Thumbs.db
 *.log
@@ -18,3 +19,6 @@ apps/api/uploads/
 
 # Redis chạy ngoài Docker có thể tạo file này
 dump.rdb
+
+# Bản sao lưu database trên VPS (chứa dữ liệu thật, không bao giờ commit)
+backups/

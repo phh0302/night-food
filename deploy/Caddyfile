@@ -1,0 +1,45 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS miễn phí (Let's Encrypt) cho 2 tên miền dưới.
+# Yêu cầu: DNS của {$DOMAIN} và api.{$DOMAIN} đã trỏ về IP của VPS, cổng 80 và 443 đang mở.
+{
+	email {$ACME_EMAIL}
+}
+
+# Header bảo mật dùng chung
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		-Server
+	}
+}
+
+# Web cho khách, chủ quán, admin
+{$DOMAIN}, www.{$DOMAIN} {
+	import security
+	encode zstd gzip
+
+	@www host www.{$DOMAIN}
+	redir @www https://{$DOMAIN}{uri} permanent
+
+	# Service worker phải luôn lấy bản mới nhất
+	@sw path /sw.js
+	header @sw Cache-Control "no-cache"
+
+	reverse_proxy web:3000
+}
+
+# API + realtime (Caddy tự chuyển tiếp WebSocket, không cần cấu hình thêm)
+api.{$DOMAIN} {
+	import security
+	encode zstd gzip
+
+	# Giới hạn kích thước request (ảnh món tối đa 2MB)
+	request_body {
+		max_size 3MB
+	}
+
+	reverse_proxy api:4000
+}

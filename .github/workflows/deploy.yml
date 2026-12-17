@@ -1,0 +1,48 @@
+# Tự deploy lên VPS mỗi khi CI trên nhánh main chạy xanh.
+# Cần 3 secret trong GitHub (Settings → Secrets and variables → Actions):
+#   VPS_HOST     IP hoặc tên miền của VPS
+#   VPS_USER     user deploy (vd: deploy)
+#   VPS_SSH_KEY  private key dành riêng cho GitHub Actions (xem DEPLOY.md, bước 9)
+# Chưa cấu hình secret thì workflow tự bỏ qua, không báo lỗi.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # cho phép bấm deploy tay trong tab Actions
+
+# Không cho 2 lần deploy chạy chồng nhau
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - name: Kiểm tra đã cấu hình chưa
+        id: check
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "Chưa có secret VPS_HOST, bỏ qua deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy qua SSH
+        if: steps.check.outputs.ready == 'true'
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 25m
+          script: cd ~/night-food && bash deploy/deploy.sh

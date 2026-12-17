@@ -13,7 +13,8 @@
     "db:migrate": "dotenv -e ../../.env -- tsx src/db/migrate.ts",
     "db:seed": "dotenv -e ../../.env -- tsx src/db/seed.ts",
     "db:studio": "dotenv -e ../../.env -- drizzle-kit studio",
-    "push:keys": "node scripts/generate-vapid-keys.mjs"
+    "push:keys": "node scripts/generate-vapid-keys.mjs",
+    "admin:create": "dotenv -e ../../.env -- tsx src/db/create-admin.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

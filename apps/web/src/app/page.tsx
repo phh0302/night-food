@@ -1,6 +1,6 @@
 import { StoreList } from '@/components/store-list';
 import { WelcomeCard } from '@/components/welcome-card';
-import { API_URL } from '@/lib/api';
+import { SERVER_API_URL } from '@/lib/server-api';
 import type { PublicStore } from '@/lib/types';
 
 // Luôn lấy dữ liệu mới: trạng thái "đang mở" đổi theo giờ
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 async function getStores(): Promise<PublicStore[] | null> {
   try {
-    const res = await fetch(`${API_URL}/stores`, { cache: 'no-store' });
+    const res = await fetch(`${SERVER_API_URL}/stores`, { cache: 'no-store' });
     return res.ok ? ((await res.json()) as PublicStore[]) : null;
   } catch {
     return null;

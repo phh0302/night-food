@@ -1,0 +1,19 @@
+# Không gửi những thứ này vào Docker khi build (nhanh hơn, không lộ bí mật)
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!.env.example
+!.env.production.example
+apps/api/uploads
+.git
+.github
+.husky
+.vscode
+*.md
+!README.md
+dump.rdb
+backups
