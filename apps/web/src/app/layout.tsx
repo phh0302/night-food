@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { SiteHeader } from '@/components/site-header';
+import { AuthProvider } from '@/lib/auth';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Night Food – Đồ ăn đêm quanh bạn',
+  title: { default: 'Night Food – Đồ ăn đêm quanh bạn', template: '%s · Night Food' },
   description: 'Xem quán còn mở và đặt đồ ăn đêm.',
 };
 
@@ -15,7 +17,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        <AuthProvider>
+          <SiteHeader />
+          {children}
+        </AuthProvider>
+      </body>
     </html>
   );
 }

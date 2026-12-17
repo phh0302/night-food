@@ -4,5 +4,6 @@ packages:
 
 onlyBuiltDependencies:
   - '@nestjs/core'
-  - 'sharp'
-  - 'unrs-resolver'
+  - esbuild
+  - sharp
+  - unrs-resolver

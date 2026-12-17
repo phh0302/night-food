@@ -33,7 +33,7 @@ Web đặt đồ ăn đêm theo **mô hình A (sàn đơn giản)**: quán tự 
 
 | Phần             | Công nghệ                                                        |
 | ---------------- | ---------------------------------------------------------------- |
-| Backend          | NestJS (TypeScript), Prisma ORM                                  |
+| Backend          | NestJS (TypeScript), Drizzle ORM                                 |
 | Database         | PostgreSQL 16                                                    |
 | Cache / hàng đợi | Redis + BullMQ                                                   |
 | Realtime         | Socket.IO                                                        |
@@ -202,7 +202,8 @@ AND (
 
 > Đã có thêm: CI GitHub Actions, package `shared` với bảng chuyển trạng thái đơn và test.
 
-- [ ] Tạo repo GitHub `night-food`, bảo vệ nhánh `main`
+- [x] Tạo repo GitHub `night-food`
+- [ ] Bật bảo vệ nhánh `main` trên GitHub (Settings → Branches)
 - [x] Khởi tạo monorepo (pnpm workspaces), thêm `apps/api`, `apps/web`, `packages/shared`
 - [x] `docker-compose.yml` cho Postgres + Redis chạy local
 - [x] ESLint + Prettier + Husky (lint trước khi commit)
@@ -211,11 +212,16 @@ AND (
 
 ### Giai đoạn 1 – Nền tảng và đăng nhập (tuần 1)
 
-- [ ] Prisma schema đầy đủ theo mục 5, chạy migration đầu tiên
-- [ ] Seed dữ liệu mẫu: 1 admin, 3 quán, mỗi quán 10 món, có quán mở qua nửa đêm
-- [ ] Module Auth: đăng ký, đăng nhập, refresh token, guard theo vai trò
-- [ ] Web: trang đăng nhập / đăng ký, lưu phiên, chuyển hướng theo vai trò
-- [ ] **Bản chạy được:** đăng nhập bằng 3 vai trò, mỗi vai trò vào đúng trang của mình
+> Đổi từ Prisma sang **Drizzle ORM**: thuần TypeScript, migration là file SQL đọc được, không cần tải engine riêng.
+> Giờ mở cửa lưu bằng số phút từ 00:00 (`open_minute`, `close_minute`) thay cho kiểu `time`.
+
+- [x] Drizzle schema đầy đủ theo mục 5, chạy migration đầu tiên
+- [x] Seed dữ liệu mẫu: 1 admin, 3 quán đã duyệt + 1 quán chờ duyệt, mỗi quán 10 món, có quán mở qua nửa đêm
+- [x] Module Auth: đăng ký, đăng nhập, refresh token (xoay vòng, phát hiện dùng lại), guard theo vai trò
+- [x] Giới hạn tần suất đăng nhập / đăng ký (chống dò mật khẩu)
+- [x] Web: trang đăng nhập / đăng ký, lưu phiên, chuyển hướng theo vai trò
+- [x] Test: unit (số điện thoại, trạng thái đơn) + e2e auth với database thật, CI chạy kèm Postgres
+- [x] **Bản chạy được:** đăng nhập bằng 3 vai trò, mỗi vai trò vào đúng trang của mình
 
 ### Giai đoạn 2 – Phía quán và admin (tuần 2)
 

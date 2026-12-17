@@ -24,11 +24,26 @@ docker/          Cấu hình Postgres (sau này thêm Nginx)
 pnpm install
 cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
 pnpm db:up                  # bật Postgres + Redis bằng Docker
+pnpm db:migrate             # tạo bảng
+pnpm db:seed                # tạo dữ liệu mẫu (xoá dữ liệu cũ!)
 pnpm dev                    # chạy API + Web cùng lúc
 ```
 
-- Web: http://localhost:3000 (trang chủ hiện "API: đang chạy" là ổn)
+- Web: http://localhost:3000 (trang chủ hiện API và Database "đang chạy" là ổn)
 - API: http://localhost:4000/health
+
+## Tài khoản mẫu (sau khi `pnpm db:seed`)
+
+Mật khẩu chung: `123456`
+
+| Vai trò  | Số điện thoại | Ghi chú                              |
+| -------- | ------------- | ------------------------------------ |
+| Admin    | 0900000000    |                                      |
+| Chủ quán | 0911111111    | Cháo Lòng Cô Lan (20:00 → 03:00)     |
+| Chủ quán | 0922222222    | Mì Cay Đêm (18:00 → 23:30)           |
+| Chủ quán | 0933333333    | Bánh Mì Chảo Chú Bảy (22:00 → 05:00) |
+| Chủ quán | 0944444444    | Ốc Đêm Chị Hoa (đang chờ duyệt)      |
+| Khách    | 0988888888    |                                      |
 
 ## Lệnh thường dùng
 
@@ -45,6 +60,13 @@ pnpm dev                    # chạy API + Web cùng lúc
 
 Khi commit, Husky tự chạy ESLint + Prettier trên các file đã thay đổi.
 CI trên GitHub Actions chạy lint, typecheck, test và build cho mỗi PR.
+
+## Đăng nhập hoạt động thế nào
+
+- **Access token** (JWT, 15 phút) chỉ nằm trong bộ nhớ của trang web, gửi kèm header `Authorization`.
+- **Refresh token** (30 ngày) nằm trong cookie `httpOnly`, JavaScript không đọc được.
+- Mỗi lần refresh sẽ đổi sang token mới. Nếu token cũ bị dùng lại sau hơn 1 phút → coi như bị đánh cắp, thu hồi mọi phiên của tài khoản đó.
+- Mọi route API mặc định cần đăng nhập. Route công khai dùng `@Public()`, giới hạn vai trò dùng `@Roles('merchant')`.
 
 ## Quy ước Git
 
