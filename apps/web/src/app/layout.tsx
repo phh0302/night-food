@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { SiteHeader } from '@/components/site-header';
 import { AuthProvider } from '@/lib/auth';
+import { CartProvider } from '@/lib/cart';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -19,8 +20,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi">
       <body className="min-h-dvh">
         <AuthProvider>
-          <SiteHeader />
-          {children}
+          <CartProvider>
+            <SiteHeader />
+            {children}
+          </CartProvider>
         </AuthProvider>
       </body>
     </html>

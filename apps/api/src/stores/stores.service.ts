@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { isOpenAt, validateShifts, type Shift } from '@night-food/shared';
+import { distanceKm, isOpenAt, validateShifts, type Shift } from '@night-food/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { normalizeVnPhone } from '../common/phone';
 import { slugify } from '../common/slug';
@@ -181,16 +181,26 @@ export class StoresService {
 
   // ---------- Công khai ----------
 
-  /** Danh sách quán đã duyệt, quán đang mở lên trước */
-  async listPublic(now = new Date()) {
+  /**
+   * Danh sách quán đã duyệt: quán đang mở lên trước, rồi gần trước (nếu có vị trí khách).
+   * Số quán còn ít nên tính khoảng cách trong code; khi nhiều quán sẽ chuyển sang PostGIS.
+   */
+  async listPublic(near?: { lat: number; lng: number }, now = new Date()) {
     const rows = await this.db.query.stores.findMany({
       where: eq(stores.status, 'approved'),
       with: { hours: true },
       orderBy: [asc(stores.name)],
     });
     return rows
-      .map((s) => this.toPublic(this.withOpenState(s, now)))
-      .sort((a, b) => Number(b.isOpenNow) - Number(a.isOpenNow));
+      .map((s) => {
+        const pub = this.toPublic(this.withOpenState(s, now));
+        const d = near ? distanceKm(near, s) : null;
+        return { ...pub, distanceKm: d === null ? null : Math.round(d * 100) / 100 };
+      })
+      .sort(
+        (a, b) =>
+          Number(b.isOpenNow) - Number(a.isOpenNow) || (a.distanceKm ?? 0) - (b.distanceKm ?? 0),
+      );
   }
 
   async findPublicBySlug(slug: string) {

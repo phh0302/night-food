@@ -43,7 +43,8 @@ export default function LocationPicker({
       center={center}
       zoom={value ? 16 : 13}
       scrollWheelZoom={false}
-      className="h-64 w-full rounded-xl"
+      // z-0 tạo lớp xếp chồng riêng, để các lớp bên trong Leaflet (z-index 400–1000) không đè lên header
+      className="relative z-0 h-64 w-full rounded-xl"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

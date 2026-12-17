@@ -7,6 +7,7 @@ import { validateEnv } from './config/env';
 import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { MenuModule } from './menu/menu.module';
+import { OrdersModule } from './orders/orders.module';
 import { StoresModule } from './stores/stores.module';
 import { UploadsModule } from './uploads/uploads.module';
 
@@ -28,6 +29,7 @@ import { UploadsModule } from './uploads/uploads.module';
     StoresModule,
     MenuModule,
     UploadsModule,
+    OrdersModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

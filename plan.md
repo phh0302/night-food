@@ -239,14 +239,18 @@ AND (
 
 ### Giai đoạn 3 – Phía khách và đặt đơn (tuần 3)
 
-- [ ] Trang chủ: danh sách quán đang mở, sắp theo khoảng cách
-- [ ] Trang quán: menu theo danh mục, popup chọn tuỳ chọn món
-- [ ] Giỏ hàng (lưu localStorage, chỉ chứa món của một quán)
-- [ ] Trang thanh toán: chọn giao / tự lấy, địa chỉ, ghi chú, COD
-- [ ] API tạo đơn: kiểm tra quán đang mở, món còn hàng, đơn tối thiểu, bán kính giao, tính lại tiền
-- [ ] Trang chi tiết đơn + lịch sử đơn
-- [ ] Huỷ đơn khi còn `PENDING`
-- [ ] **Bản chạy được:** khách đặt đơn trọn vẹn, đơn xuất hiện trong DB
+> Seed có thêm quán **Cơm Tấm 24/7** mở cả ngày để test đặt đơn bất cứ lúc nào.
+> Trạng thái đơn tạm cập nhật bằng cách hỏi lại server mỗi 15 giây; giai đoạn 4 thay bằng realtime.
+
+- [x] Trang chủ: danh sách quán, quán đang mở lên trước, nút "Gần tôi" sắp theo khoảng cách
+- [x] Trang quán: menu theo danh mục, popup chọn tuỳ chọn món (bắt buộc / không bắt buộc, số lượng)
+- [x] Giỏ hàng (lưu localStorage, chỉ chứa món của một quán, hỏi trước khi đổi quán, đồng bộ giữa các tab)
+- [x] Trang thanh toán: chọn giao / tự lấy, địa chỉ + vị trí trên bản đồ, ghi chú, COD, server tính tiền trực tiếp
+- [x] API tạo đơn: kiểm tra quán đang mở, món còn hàng, tuỳ chọn hợp lệ, đơn tối thiểu, bán kính giao, tính lại tiền
+- [x] Chống spam: tối đa 3 đơn đang chờ mỗi khách, giới hạn 10 lần đặt / phút, chặn bấm đặt 2 lần
+- [x] Trang chi tiết đơn (tiến trình, gọi quán) + lịch sử đơn
+- [x] Huỷ đơn khi còn `PENDING` (an toàn khi quán nhận đơn cùng lúc)
+- [x] **Bản chạy được:** khách đặt đơn trọn vẹn, đơn xuất hiện trong DB
 
 ### Giai đoạn 4 – Realtime và tác vụ nền (tuần 4)
 

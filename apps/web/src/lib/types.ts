@@ -1,4 +1,4 @@
-import type { Shift, StoreFulfillment, StoreStatus } from '@night-food/shared';
+import type { OrderStatus, Shift, StoreFulfillment, StoreStatus } from '@night-food/shared';
 
 export interface MerchantStore {
   id: string;
@@ -85,4 +85,78 @@ export interface AdminStoreRow {
   menuItemCount: number;
 }
 
-export type PublicStore = Omit<MerchantStore, 'status'>;
+export type PublicStore = Omit<MerchantStore, 'status'> & { distanceKm?: number | null };
+
+export interface PublicStoreDetail extends PublicStore {
+  categories: Category[];
+  menuItems: MenuItem[];
+}
+
+export interface OptionSnapshot {
+  group: string;
+  option: string;
+  extraPrice: number;
+}
+
+export interface QuoteLine {
+  menuItemId: string;
+  name: string;
+  unitPrice: number;
+  quantity: number;
+  options: OptionSnapshot[];
+  lineTotal: number;
+  problem?: string;
+}
+
+export interface Quote {
+  lines: QuoteLine[];
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  distanceKm: number | null;
+  problems: string[];
+}
+
+export interface OrderDetail {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  fulfillment: 'delivery' | 'pickup';
+  deliveryAddress: string | null;
+  customerName: string;
+  customerPhone: string;
+  note: string | null;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  paymentMethod: 'cod' | 'bank_transfer';
+  cancelReason: string | null;
+  createdAt: string;
+  store: { id: string; name: string; slug: string; phone: string; address: string };
+  items: {
+    id: string;
+    nameSnapshot: string;
+    priceSnapshot: number;
+    quantity: number;
+    optionsSnapshot: OptionSnapshot[];
+    lineTotal: number;
+  }[];
+  statusLogs: {
+    id: string;
+    fromStatus: OrderStatus | null;
+    toStatus: OrderStatus;
+    createdAt: string;
+  }[];
+}
+
+export interface OrderSummary {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  fulfillment: 'delivery' | 'pickup';
+  total: number;
+  createdAt: string;
+  itemCount: number;
+  summary: string;
+  store: { name: string; slug: string };
+}

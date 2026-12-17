@@ -39,7 +39,9 @@ export function WelcomeCard() {
         </Link>
       )}
       {user.role === 'customer' && (
-        <p className="mt-2 text-sm text-slate-400">Đặt món online sẽ có ở giai đoạn 3.</p>
+        <Link href="/orders" className="text-lantern-400 mt-2 inline-block text-sm">
+          Xem đơn hàng của tôi →
+        </Link>
       )}
     </section>
   );

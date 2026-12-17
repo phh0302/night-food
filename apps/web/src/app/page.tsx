@@ -25,17 +25,16 @@ export default async function HomePage() {
         <h1 className="text-3xl font-bold">Đói lúc nửa đêm?</h1>
         <p className="mt-2 text-slate-400">
           {stores
-            ? `${openCount} quán đang mở quanh bạn.`
+            ? `${openCount} quán đang mở lúc này.`
             : 'Xem quán nào quanh bạn còn mở và đặt món ngay.'}
         </p>
       </header>
 
       <WelcomeCard />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Quán ăn đêm</h2>
+      <section>
         {stores ? (
-          <StoreList stores={stores} />
+          <StoreList initialStores={stores} />
         ) : (
           <p className="rounded-xl bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
             Không kết nối được máy chủ. Kiểm tra API đã chạy chưa (pnpm dev).

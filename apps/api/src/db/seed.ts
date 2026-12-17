@@ -4,7 +4,7 @@
  *
  * Tài khoản mẫu (mật khẩu đều là 123456):
  *   admin     0900000000
- *   chủ quán  0911111111, 0922222222, 0933333333
+ *   chủ quán  0911111111, 0922222222, 0933333333, 0955555555 (quán 24/7)
  *   khách     0988888888
  */
 import bcrypt from 'bcryptjs';
@@ -35,8 +35,8 @@ interface SeedStore {
   fulfillment: 'delivery' | 'pickup' | 'both';
   deliveryFee: number;
   minOrder: number;
-  /** [giờ mở, giờ đóng] theo phút; đóng < mở là ca qua nửa đêm */
-  hours: [number, number];
+  /** Các ca mỗi ngày [giờ mở, giờ đóng] theo phút; đóng < mở là ca qua nửa đêm */
+  hours: [number, number][];
   menu: Record<string, SeedItem[]>;
 }
 
@@ -62,7 +62,7 @@ const STORES: SeedStore[] = [
     fulfillment: 'both',
     deliveryFee: 15000,
     minOrder: 30000,
-    hours: [hm(20), hm(3)], // 20:00 → 03:00 hôm sau
+    hours: [[hm(20), hm(3)]], // 20:00 → 03:00 hôm sau
     menu: {
       Cháo: [
         { name: 'Cháo lòng đặc biệt', price: 45000, options: [SIZE] },
@@ -93,7 +93,7 @@ const STORES: SeedStore[] = [
     fulfillment: 'delivery',
     deliveryFee: 12000,
     minOrder: 40000,
-    hours: [hm(18), hm(23, 30)], // 18:00 → 23:30 cùng ngày
+    hours: [[hm(18), hm(23, 30)]], // 18:00 → 23:30 cùng ngày
     menu: {
       'Mì cay': [
         {
@@ -151,7 +151,7 @@ const STORES: SeedStore[] = [
     fulfillment: 'pickup',
     deliveryFee: 0,
     minOrder: 0,
-    hours: [hm(22), hm(5)], // 22:00 → 05:00 hôm sau
+    hours: [[hm(22), hm(5)]], // 22:00 → 05:00 hôm sau
     menu: {
       'Bánh mì chảo': [
         { name: 'Bánh mì chảo đặc biệt', price: 55000 },
@@ -168,6 +168,56 @@ const STORES: SeedStore[] = [
         { name: 'Cà phê sữa đá', price: 20000 },
         { name: 'Bạc xỉu', price: 22000 },
         { name: 'Trà tắc', price: 12000 },
+      ],
+    },
+  },
+  {
+    owner: { phone: '0955555555', name: 'Anh Hùng' },
+    name: 'Cơm Tấm 24/7',
+    slug: 'com-tam-24-7',
+    description: 'Mở cả ngày lẫn đêm – tiện để test đặt món bất cứ lúc nào.',
+    address: '200 Nguyễn Thị Minh Khai, Quận 3, TP.HCM',
+    lat: 10.7745,
+    lng: 106.6905,
+    fulfillment: 'both',
+    deliveryFee: 10000,
+    minOrder: 35000,
+    // 2 ca nối nhau phủ trọn 24 giờ: 00:00 → 12:00 và 12:00 → 00:00
+    hours: [
+      [hm(0), hm(12)],
+      [hm(12), hm(0)],
+    ],
+    menu: {
+      'Cơm tấm': [
+        {
+          name: 'Cơm tấm sườn bì chả',
+          price: 55000,
+          options: [
+            {
+              name: 'Thêm',
+              min: 0,
+              max: 3,
+              choices: [
+                ['Trứng ốp la', 6000],
+                ['Sườn thêm', 25000],
+                ['Chả thêm', 10000],
+              ],
+            },
+          ],
+        },
+        { name: 'Cơm tấm sườn', price: 40000, options: [SIZE] },
+        { name: 'Cơm tấm gà nướng', price: 45000 },
+        { name: 'Cơm tấm bì chả', price: 35000 },
+      ],
+      'Canh & món thêm': [
+        { name: 'Canh khổ qua', price: 15000 },
+        { name: 'Canh rong biển', price: 12000 },
+        { name: 'Trứng ốp la', price: 8000 },
+      ],
+      Nước: [
+        { name: 'Trà đá', price: 3000 },
+        { name: 'Nước ngọt', price: 15000 },
+        { name: 'Sữa đậu nành', price: 10000, available: false },
       ],
     },
   },
@@ -212,12 +262,14 @@ async function seed(db: Database) {
       .returning();
 
     await db.insert(s.storeHours).values(
-      ALL_DAYS.map((dayOfWeek) => ({
-        storeId: store.id,
-        dayOfWeek,
-        openMinute: st.hours[0],
-        closeMinute: st.hours[1],
-      })),
+      ALL_DAYS.flatMap((dayOfWeek) =>
+        st.hours.map(([openMinute, closeMinute]) => ({
+          storeId: store.id,
+          dayOfWeek,
+          openMinute,
+          closeMinute,
+        })),
+      ),
     );
 
     let catOrder = 0;
@@ -297,7 +349,7 @@ async function main() {
     const [{ count }] = await db.execute<{ count: number }>(
       sql`select count(*)::int as count from menu_items`,
     );
-    console.warn(`✔ Seed xong: 6 tài khoản, 4 quán, ${count} món. Mật khẩu chung: ${PASSWORD}`);
+    console.warn(`✔ Seed xong: 7 tài khoản, 5 quán, ${count} món. Mật khẩu chung: ${PASSWORD}`);
   } finally {
     await client.end();
   }

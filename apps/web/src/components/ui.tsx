@@ -135,9 +135,11 @@ export function GhostButton({
 export function ConfirmDeleteButton({
   onConfirm,
   label = 'Xoá',
+  confirmLabel = 'Chắc chắn xoá?',
 }: {
   onConfirm: () => void | Promise<void>;
   label?: string;
+  confirmLabel?: string;
 }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -153,7 +155,7 @@ export function ConfirmDeleteButton({
         armed ? 'bg-rose-600 text-white' : 'text-rose-400 hover:bg-rose-500/10'
       }`}
     >
-      {armed ? 'Chắc chắn xoá?' : label}
+      {armed ? confirmLabel : label}
     </button>
   );
 }

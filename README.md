@@ -36,14 +36,15 @@ pnpm dev                    # chạy API + Web cùng lúc
 
 Mật khẩu chung: `123456`
 
-| Vai trò  | Số điện thoại | Ghi chú                              |
-| -------- | ------------- | ------------------------------------ |
-| Admin    | 0900000000    |                                      |
-| Chủ quán | 0911111111    | Cháo Lòng Cô Lan (20:00 → 03:00)     |
-| Chủ quán | 0922222222    | Mì Cay Đêm (18:00 → 23:30)           |
-| Chủ quán | 0933333333    | Bánh Mì Chảo Chú Bảy (22:00 → 05:00) |
-| Chủ quán | 0944444444    | Ốc Đêm Chị Hoa (đang chờ duyệt)      |
-| Khách    | 0988888888    |                                      |
+| Vai trò  | Số điện thoại | Ghi chú                                      |
+| -------- | ------------- | -------------------------------------------- |
+| Admin    | 0900000000    |                                              |
+| Chủ quán | 0911111111    | Cháo Lòng Cô Lan (20:00 → 03:00)             |
+| Chủ quán | 0922222222    | Mì Cay Đêm (18:00 → 23:30)                   |
+| Chủ quán | 0933333333    | Bánh Mì Chảo Chú Bảy (22:00 → 05:00)         |
+| Chủ quán | 0944444444    | Ốc Đêm Chị Hoa (đang chờ duyệt)              |
+| Chủ quán | 0955555555    | Cơm Tấm 24/7 (mở cả ngày, tiện test đặt đơn) |
+| Khách    | 0988888888    |                                              |
 
 ## Lệnh thường dùng
 
@@ -72,8 +73,9 @@ CI trên GitHub Actions chạy lint, typecheck, test và build cho mỗi PR.
 
 | Ai dùng          | Đường dẫn                                                                                                                                                                                                                                            |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ai cũng gọi được | `GET /health`, `GET /stores`, `GET /stores/:slug`, `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`                                                                                                                             |
-| Đã đăng nhập     | `GET /auth/me`                                                                                                                                                                                                                                       |
+| Ai cũng gọi được | `GET /health`, `GET /stores?lat=&lng=`, `GET /stores/:slug`, `POST /orders/quote`, `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`                                                                                             |
+| Đã đăng nhập     | `GET /auth/me`, `GET /orders/:id` (khách của đơn, chủ quán của đơn, admin)                                                                                                                                                                           |
+| Khách            | `POST /orders`, `GET /orders/me`, `POST /orders/:id/cancel`                                                                                                                                                                                          |
 | Chủ quán         | `GET/POST/PATCH /merchant/store`, `PATCH /merchant/store/accepting`, `PUT /merchant/store/hours`, `GET /merchant/menu`, CRUD `/merchant/categories`, `/merchant/menu-items`, `PATCH /merchant/menu-items/:id/availability`, `POST /merchant/uploads` |
 | Admin            | `GET /admin/stores?status=`, `PATCH /admin/stores/:id/status`                                                                                                                                                                                        |
 
