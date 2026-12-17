@@ -266,6 +266,20 @@ AND (
 - [x] Web Push cho quán khi có đơn mới, cho khách khi đơn đổi trạng thái (cần VAPID key)
 - [x] **Bản chạy được:** mở 2 điện thoại (khách + quán), đặt và xử lý đơn theo thời gian thực
 
+### Giai đoạn R – Thêm / bớt tính năng và chỉnh sửa theo yêu cầu (lặp lại sau mỗi giai đoạn)
+
+> Giai đoạn này không có ngày kết thúc: bất cứ lúc nào cũng có thể **thêm tính năng mới**, **bỏ tính năng không cần**
+> hoặc **sửa phần đã làm**, kể cả giai đoạn đã tick xong.
+> Mỗi yêu cầu đi theo quy trình ở **mục 8 → "Thêm / bớt tính năng và chỉnh sửa"** và được ghi vào **mục 11 – Nhật ký**.
+> Muốn biết bỏ một tính năng thì ảnh hưởng tới đâu: xem **mục 10 – Danh sách tính năng**.
+
+- [x] Có quy trình thêm tính năng, bỏ tính năng, sửa lỗi / thay đổi sau khi hoàn thành
+- [x] Có danh sách tính năng hiện có kèm chỗ code nằm và phụ thuộc (mục 10)
+- [x] Có nhật ký yêu cầu (mục 11) để biết đã đổi gì, vì sao, ở giai đoạn nào
+- [ ] Sau giai đoạn 4: rà lại toàn bộ web, quyết định giữ / bỏ / thêm tính năng nào, ghi vào nhật ký
+- [ ] Sau giai đoạn 5 (deploy): ghi lại các lỗi chỉ xuất hiện trên máy chủ thật
+- [ ] Sau giai đoạn 6 (quán dùng thử): gom góp ý của chủ quán / khách thành các yêu cầu CR
+
 ### Giai đoạn 5 – Deploy lên domain thật (tuần 5)
 
 - [ ] Mua domain, trỏ DNS qua Cloudflare
@@ -314,6 +328,78 @@ AND (
 5. Mở PR, CI xanh thì merge
 6. Đánh dấu `[x]` trong file này
 
+### Thêm / bớt tính năng và chỉnh sửa (sau khi một giai đoạn đã xong)
+
+Áp dụng khi muốn **thêm**, **bỏ** hoặc **sửa** bất cứ phần nào, kể cả phần đã đánh dấu `[x]`. Mục tiêu: thay đổi nhanh mà không làm hỏng phần đang chạy.
+
+**Bước 1 – Ghi lại yêu cầu.** Thêm một dòng vào nhật ký (mục 11) với mã `CR-<số>`, ghi rõ:
+hiện tại đang thế nào → muốn thành thế nào (hoặc thêm / bỏ tính năng gì), ai yêu cầu, thuộc giai đoạn nào.
+
+**Bước 2 – Phân loại** để biết làm gấp hay để sau:
+
+| Loại              | Ví dụ                                          | Xử lý                                                        |
+| ----------------- | ---------------------------------------------- | ------------------------------------------------------------ |
+| 🔴 Lỗi chặn       | Không đặt được đơn, API không chạy             | Làm ngay, nhánh `fix/...`                                    |
+| 🟠 Lỗi thường     | Chữ đỏ không mất, nút kẹt                      | Làm trong ngày, nhánh `fix/...`                              |
+| 🟡 Thay đổi       | Đổi cách hiển thị, đổi luồng, đổi chữ          | Xếp vào giai đoạn đang làm, nhánh `change/...`               |
+| ➕ Thêm tính năng | Thêm mã giảm giá, đánh giá quán, chat với quán | Làm theo **"Thêm một tính năng"** bên dưới, nhánh `feat/...` |
+| ➖ Bỏ tính năng   | Bỏ ảnh món, bỏ giao hàng chỉ giữ tự lấy        | Làm theo **"Bỏ một tính năng"** bên dưới, nhánh `remove/...` |
+
+**Bước 3 – Đánh giá ảnh hưởng** trước khi sửa, trả lời nhanh 4 câu:
+
+- [ ] Có đổi **database** không? → cần migration mới (`pnpm db:generate`), không sửa migration cũ
+- [ ] Có đổi **API** (đường dẫn, dữ liệu trả về) không? → sửa cả web và test e2e đi kèm
+- [ ] Có đụng **package shared** (trạng thái đơn, giờ mở cửa…) không? → ảnh hưởng cả API lẫn web
+- [ ] Có làm **dữ liệu cũ** sai không (đơn cũ, quán cũ)? → cần bước chuyển dữ liệu
+
+**Bước 4 – Làm trên nhánh riêng**, không sửa thẳng `main`:
+
+```bash
+git checkout main && git pull
+git checkout -b fix/cr-007-nut-ket          # hoặc change/... feat/...
+```
+
+Viết **test tái hiện lỗi trước** (test phải đỏ), sửa code, chạy lại cho xanh.
+
+**Bước 5 – Kiểm tra lại toàn bộ**, không chỉ phần vừa sửa:
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm build
+```
+
+Rồi tự bấm thử lại luồng chính của giai đoạn bị ảnh hưởng trên điện thoại (xem dòng **"Bản chạy được"** của giai đoạn đó).
+
+**Bước 6 – Gộp và cập nhật tài liệu**
+
+- Commit theo mã yêu cầu: `fix(order): CR-007 mở khoá nút sau khi đổi trạng thái`
+- Mở PR, CI xanh thì merge vào `main`
+- Cập nhật nhật ký (mục 11): trạng thái ✅, ngày xong, commit
+- Thêm / bỏ tính năng: cập nhật luôn **Danh sách tính năng** (mục 10)
+- Nếu yêu cầu làm thay đổi kế hoạch: sửa luôn mô tả giai đoạn liên quan trong file này
+  (ví dụ thêm dòng ghi chú `> Đổi ... theo CR-007`), **không xoá dấu `[x]` cũ**
+
+**Bước 7 – Nếu đã deploy:** deploy lại, kiểm tra trên domain thật. Sửa database trên máy chủ thật thì **sao lưu trước** (`pg_dump`).
+
+> Nhiều yêu cầu nhỏ cùng loại có thể gom vào một nhánh, nhưng mỗi yêu cầu vẫn có dòng riêng trong nhật ký.
+
+#### ➕ Thêm một tính năng
+
+1. Viết 2–3 câu mô tả: ai dùng, làm được gì, "xong" trông như thế nào. Ghi vào nhật ký (mục 11).
+2. Đặt tính năng vào một giai đoạn trong lộ trình (thêm dòng `- [ ]` mới), hoặc vào "Sau MVP" nếu chưa gấp.
+3. Làm theo thứ tự: **database** (migration mới) → **API** + test e2e → **giao diện** → bấm thử trên điện thoại.
+4. Thêm một dòng vào **Danh sách tính năng** (mục 10): code nằm ở đâu, phụ thuộc gì.
+5. Cập nhật README nếu có biến môi trường, lệnh hay API mới.
+
+#### ➖ Bỏ một tính năng
+
+Bỏ theo 2 bước, **ẩn trước, xoá sau**, để lỡ cần lại thì bật lại được ngay:
+
+1. Xem **Danh sách tính năng** (mục 10): tính năng nào **phụ thuộc** vào cái định bỏ? Ví dụ bỏ "Giờ mở cửa" thì "Đặt đơn" cũng phải sửa theo.
+2. **Bước ẩn:** gỡ nút / trang / mục menu trên giao diện, API trả lỗi rõ ràng (hoặc bỏ route). **Chưa xoá dữ liệu.** Dùng thử vài ngày.
+3. **Bước xoá:** khi chắc không cần nữa thì xoá code API, giao diện, test đi kèm; chạy `pnpm lint` để tìm import thừa.
+4. **Database:** chỉ xoá cột / bảng bằng một **migration mới**, sau khi đã sao lưu. Dữ liệu đơn cũ (bản chụp món, giá…) **giữ nguyên**, không sửa ngược lịch sử.
+5. Trong `plan.md`: không xoá dấu `[x]` cũ, thêm ghi chú `> Đã bỏ theo CR-xxx` dưới dòng đó; đổi trạng thái tính năng ở mục 10 thành ❌.
+
 ### Định nghĩa "xong" (Definition of Done)
 
 - Chạy đúng trên mobile và desktop
@@ -334,3 +420,47 @@ AND (
 | Sai giờ mở cửa qua nửa đêm | Unit test đủ ca, luôn dùng múi giờ `Asia/Ho_Chi_Minh`                       |
 | Mất dữ liệu                | Sao lưu hằng ngày, thử khôi phục ít nhất một lần                            |
 | Lộ thông tin khách         | HTTPS, không trả số điện thoại khách cho quán khác, giới hạn tốc độ request |
+
+---
+
+## 10. Danh sách tính năng
+
+Dùng khi muốn thêm / bỏ: biết ngay code nằm ở đâu và bỏ cái này thì kéo theo cái gì.
+Trạng thái: ✅ đang dùng · ⏸ đang ẩn · ❌ đã bỏ
+
+| Tính năng                       | Code chính                                                               | Phụ thuộc vào        | Bỏ được không?                                     | Trạng thái |
+| ------------------------------- | ------------------------------------------------------------------------ | -------------------- | -------------------------------------------------- | ---------- |
+| Đăng nhập / đăng ký (3 vai trò) | `api/src/auth`, `web/src/lib/auth.tsx`, `web/src/app/(auth)`             | —                    | ❌ Nền tảng, mọi thứ cần                           | ✅         |
+| Tạo / sửa quán + bản đồ         | `api/src/stores`, `web/src/components/merchant/store-form.tsx`           | Đăng nhập            | ❌ Cốt lõi                                         | ✅         |
+| Giờ mở cửa (ca qua đêm)         | `shared/src/opening-hours.ts`, `web/src/app/merchant/hours`              | Quán                 | ⚠️ Bỏ thì phải đổi luật "quán đang mở" khi đặt đơn | ✅         |
+| Menu: danh mục, món             | `api/src/menu`, `web/src/app/merchant/menu`                              | Quán                 | ❌ Cốt lõi                                         | ✅         |
+| Tuỳ chọn món (size, topping)    | `menu.dto.ts`, `item-form.tsx`, `option-picker.tsx`, `orders/pricing.ts` | Menu                 | ✅ Được (đơn cũ vẫn giữ bản chụp)                  | ✅         |
+| Ảnh món (upload)                | `api/src/uploads`, `item-form.tsx`                                       | Menu                 | ✅ Được                                            | ✅         |
+| Admin duyệt quán                | `api/src/admin`, `web/src/app/admin`                                     | Quán                 | ⚠️ Bỏ thì quán mới phải tự động được duyệt         | ✅         |
+| Danh sách quán + "Gần tôi"      | `stores.service.ts` (`listPublic`), `web/src/components/store-list.tsx`  | Quán, giờ mở cửa     | ✅ "Gần tôi" bỏ riêng được                         | ✅         |
+| Giỏ hàng                        | `web/src/lib/cart.tsx`, `web/src/app/cart`                               | Menu                 | ❌ Cốt lõi                                         | ✅         |
+| Giao hàng (phí ship, bán kính)  | `orders/pricing.ts`, `cart/page.tsx`, `store-form.tsx`                   | Quán, bản đồ         | ✅ Được, chỉ giữ tự đến lấy                        | ✅         |
+| Tự đến lấy                      | `orders/pricing.ts`, `cart/page.tsx`                                     | Quán                 | ✅ Được, chỉ giữ giao hàng                         | ✅         |
+| Đặt đơn COD + chống spam        | `api/src/orders`                                                         | Giỏ hàng, giờ mở cửa | ❌ Cốt lõi                                         | ✅         |
+| Khách huỷ đơn                   | `orders.service.ts` (`cancelByCustomer`), `orders/[id]/page.tsx`         | Đặt đơn              | ✅ Được                                            | ✅         |
+| Lịch sử đơn của khách           | `web/src/app/orders/page.tsx`                                            | Đặt đơn              | ✅ Được                                            | ✅         |
+| Màn hình đơn của quán           | `merchant-orders.controller.ts`, `web/src/app/merchant/orders`           | Đặt đơn              | ❌ Không có thì quán không nhận được đơn           | ✅         |
+| Realtime (Socket.IO)            | `api/src/realtime`, `web/src/lib/socket.ts`                              | Đăng nhập            | ⚠️ Bỏ thì quay về hỏi lại server định kỳ           | ✅         |
+| Chuông báo đơn mới              | `web/src/lib/chime.ts`, `orders-context.tsx`                             | Realtime             | ✅ Được                                            | ✅         |
+| Tự huỷ đơn sau 5 phút           | `orders/order-expiry*.ts` (BullMQ + quét DB)                             | Đặt đơn, Redis       | ⚠️ Bỏ thì đơn có thể treo "chờ" mãi                | ✅         |
+| Thông báo đẩy (Web Push)        | `api/src/push`, `web/src/lib/push.ts`, `public/sw.js`                    | Đăng nhập            | ✅ Được (hoặc chỉ cần không đặt VAPID key)         | ✅         |
+| Cài như app (PWA)               | `web/src/app/manifest.ts`, `public/icons`, `public/sw.js`                | —                    | ✅ Được (giữ `sw.js` nếu còn dùng thông báo đẩy)   | ✅         |
+
+## 11. Nhật ký yêu cầu chỉnh sửa
+
+Trạng thái: 📝 mới · 🔧 đang làm · ✅ xong · ⏸ để sau · ❌ không làm
+
+| Mã     | Giai đoạn | Loại          | Hiện tại → Mong muốn (hoặc thêm / bỏ gì)                                     | Trạng thái | Ghi chú                                         |
+| ------ | --------- | ------------- | ---------------------------------------------------------------------------- | ---------- | ----------------------------------------------- |
+| CR-001 | 0         | 🔴 Lỗi chặn   | API không chạy sau khi giải nén (`Cannot find module dist/main`) → chạy được | ✅         | Bỏ `incremental` trong `apps/api/tsconfig.json` |
+| CR-002 | 1         | 🟡 Thay đổi   | Prisma (không tải được engine) → Drizzle ORM                                 | ✅         | Ghi chú ở giai đoạn 1                           |
+| CR-003 | 2         | 🟠 Lỗi thường | Chọn vị trí trên bản đồ xong vẫn báo "chưa chọn vị trí" → lỗi tự mất         | ✅         | Áp dụng cho mọi form: sửa ô nào, lỗi ô đó mất   |
+| CR-004 | 3         | 🟠 Lỗi thường | Bản đồ ở trang thanh toán đè lên thanh menu khi cuộn → nằm dưới              | ✅         |                                                 |
+| CR-005 | 4         | 🟠 Lỗi thường | Bấm "Nhận đơn" xong nút bước tiếp kẹt "Đang xử lý…" → bấm tiếp được          | ✅         |                                                 |
+| CR-006 | 4         | 🟠 Lỗi thường | Tắt API bị treo khi Redis không chạy → tắt trong vài giây                    | ✅         |                                                 |
+| CR-007 |           |               |                                                                              | 📝         | _Yêu cầu tiếp theo ghi vào đây_                 |
