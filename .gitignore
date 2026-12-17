@@ -15,3 +15,6 @@ Thumbs.db
 
 # Ảnh người dùng tải lên
 apps/api/uploads/
+
+# Redis chạy ngoài Docker có thể tạo file này
+dump.rdb

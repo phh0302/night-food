@@ -72,6 +72,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      // Import động để không kéo socket.io vào mọi trang ngay từ đầu
+      const [{ detachDeviceOnLogout }, { disconnectSocket }] = await Promise.all([
+        import('./push'),
+        import('./socket'),
+      ]);
+      await detachDeviceOnLogout();
+      disconnectSocket();
       await postJson('/auth/logout');
     } finally {
       setAccessToken(null);

@@ -254,13 +254,17 @@ AND (
 
 ### Giai đoạn 4 – Realtime và tác vụ nền (tuần 4)
 
-- [ ] Socket.IO gateway có xác thực JWT, join room theo vai trò
-- [ ] Màn hình đơn của quán: đơn mới hiện ngay, có âm thanh, nút Nhận / Từ chối
-- [ ] Cập nhật trạng thái đơn, ghi log, phát sự kiện cho khách
-- [ ] BullMQ: job trễ 5 phút tự chuyển `EXPIRED`
-- [ ] PWA: manifest, service worker, cài lên màn hình chính
-- [ ] Web Push cho quán khi có đơn mới
-- [ ] **Bản chạy được:** mở 2 điện thoại (khách + quán), đặt và xử lý đơn theo thời gian thực
+> Chủ quán đăng nhập sẽ vào thẳng màn hình **Đơn hàng**. Chuông báo chạy ở mọi tab trong trang quản lý quán.
+> Redis chết thì đặt đơn vẫn chạy bình thường; đơn quá hạn vẫn được huỷ nhờ quét DB mỗi phút.
+
+- [x] Socket.IO gateway có xác thực JWT, join room theo vai trò (quán: `store:id`, khách: `user:id`)
+- [x] Màn hình đơn của quán: đơn mới hiện ngay, chuông nhắc mỗi 5 giây khi còn đơn chờ, đếm ngược tự huỷ, nút Nhận / Từ chối (kèm lý do)
+- [x] Cập nhật trạng thái đơn, ghi log, phát sự kiện cho khách; 2 người bấm cùng lúc chỉ 1 người thành công
+- [x] BullMQ: job trễ 5 phút tự chuyển `EXPIRED` + quét định kỳ làm lưới an toàn
+- [x] Tự kết nối lại khi rớt mạng / máy chủ khởi động lại, tải lại đơn để không sót
+- [x] PWA: manifest, icon, service worker, cài lên màn hình chính
+- [x] Web Push cho quán khi có đơn mới, cho khách khi đơn đổi trạng thái (cần VAPID key)
+- [x] **Bản chạy được:** mở 2 điện thoại (khách + quán), đặt và xử lý đơn theo thời gian thực
 
 ### Giai đoạn 5 – Deploy lên domain thật (tuần 5)
 

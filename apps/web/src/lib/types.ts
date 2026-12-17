@@ -160,3 +160,26 @@ export interface OrderSummary {
   summary: string;
   store: { name: string; slug: string };
 }
+
+/** Đơn ở màn hình của quán (khớp với dữ liệu realtime) */
+export interface MerchantOrder {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  fulfillment: 'delivery' | 'pickup';
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string | null;
+  lat: number | null;
+  lng: number | null;
+  note: string | null;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  cancelReason: string | null;
+  createdAt: string;
+  acceptedAt: string | null;
+  completedAt: string | null;
+  expiresAt: string | null;
+  items: { id: string; name: string; quantity: number; options: string[]; lineTotal: number }[];
+}

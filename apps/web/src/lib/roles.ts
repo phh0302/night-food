@@ -3,7 +3,7 @@ import type { UserRole } from '@night-food/shared';
 /** Trang chính của từng vai trò sau khi đăng nhập */
 export const HOME_BY_ROLE: Record<UserRole, string> = {
   customer: '/',
-  merchant: '/merchant',
+  merchant: '/merchant/orders', // chưa có quán thì tự chuyển sang trang tạo quán
   admin: '/admin',
 };
 

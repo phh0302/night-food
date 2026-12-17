@@ -8,6 +8,8 @@ import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { MenuModule } from './menu/menu.module';
 import { OrdersModule } from './orders/orders.module';
+import { PushModule } from './push/push.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { StoresModule } from './stores/stores.module';
 import { UploadsModule } from './uploads/uploads.module';
 
@@ -29,6 +31,8 @@ import { UploadsModule } from './uploads/uploads.module';
     StoresModule,
     MenuModule,
     UploadsModule,
+    RealtimeModule,
+    PushModule,
     OrdersModule,
   ],
   controllers: [HealthController],

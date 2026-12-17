@@ -13,9 +13,12 @@ import { StatusBadge } from '@/components/orders/status-badge';
 import { Card, ConfirmDeleteButton, FormError, Spinner } from '@/components/ui';
 import { postJson } from '@/lib/api';
 import type { OrderDetail } from '@/lib/types';
+import { useRealtime } from '@/lib/socket';
 import { useApiData } from '@/lib/use-api';
+import { PushToggle } from '@/components/push-toggle';
 
-const POLL_MS = 15_000;
+// Đã có realtime; hỏi lại định kỳ chỉ để phòng khi mất kết nối socket
+const POLL_MS = 30_000;
 const timeFmt = new Intl.DateTimeFormat('vi-VN', { timeStyle: 'short' });
 const dateTimeFmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -83,7 +86,12 @@ export default function OrderDetailPage() {
   const { data: order, setData, error, loading, reload } = useApiData<OrderDetail>(`/orders/${id}`);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Tự cập nhật trạng thái khi đơn chưa kết thúc (giai đoạn 4 sẽ thay bằng realtime)
+  // Quán đổi trạng thái → server đẩy xuống ngay, tải lại đơn
+  useRealtime({
+    onOrderUpdated: (o) => (o as { id: string }).id === id && void reload(),
+    onReady: () => void reload(),
+  });
+
   const isFinal = order ? FINAL_ORDER_STATUSES.includes(order.status) : true;
   useEffect(() => {
     if (isFinal) return;
@@ -122,8 +130,9 @@ export default function OrderDetailPage() {
         <StatusBadge status={order.status} />
       </div>
 
-      <Card>
+      <Card className="flex flex-col gap-4">
         <Progress order={order} />
+        {!isFinal && <PushToggle label="Báo cho tôi khi đơn có cập nhật" quiet />}
       </Card>
 
       <Card className="flex flex-col gap-1 text-sm">

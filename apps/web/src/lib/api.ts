@@ -29,6 +29,7 @@ let accessToken: string | null = null;
 export const setAccessToken = (t: string | null) => {
   accessToken = t;
 };
+export const getAccessToken = () => accessToken;
 
 async function parseError(res: Response): Promise<ApiError> {
   let message = 'Có lỗi xảy ra, vui lòng thử lại';

@@ -25,6 +25,8 @@ import { RolesGuard } from './guards/roles.guard';
     }),
   ],
   controllers: [AuthController],
+  // JwtModule dùng lại cho kết nối realtime (xác thực token khi mở socket)
+  exports: [JwtModule],
   providers: [
     AuthService,
     // Thứ tự quan trọng: xác thực (JWT) trước, rồi mới kiểm tra vai trò.

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { PwaRegister } from '@/components/pwa-register';
 import { SiteHeader } from '@/components/site-header';
 import { AuthProvider } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
@@ -7,6 +8,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'Night Food – Đồ ăn đêm quanh bạn', template: '%s · Night Food' },
   description: 'Xem quán còn mở và đặt đồ ăn đêm.',
+  appleWebApp: { capable: true, title: 'Night Food', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {
@@ -23,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CartProvider>
             <SiteHeader />
             {children}
+            <PwaRegister />
           </CartProvider>
         </AuthProvider>
       </body>

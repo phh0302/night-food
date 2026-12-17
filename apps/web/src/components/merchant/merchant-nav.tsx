@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useMerchantOrders } from './orders-context';
 import { useMerchantStore } from './store-context';
 
 const TABS = [
+  { href: '/merchant/orders', label: 'Đơn hàng' },
   { href: '/merchant', label: 'Tổng quan' },
   { href: '/merchant/menu', label: 'Menu' },
   { href: '/merchant/hours', label: 'Giờ mở cửa' },
@@ -14,6 +16,7 @@ const TABS = [
 export function MerchantNav() {
   const pathname = usePathname();
   const { store } = useMerchantStore();
+  const { pendingCount } = useMerchantOrders();
   if (!store) return null;
 
   return (
@@ -33,6 +36,11 @@ export function MerchantNav() {
               }`}
             >
               {t.label}
+              {t.href === '/merchant/orders' && pendingCount > 0 && (
+                <span className="ml-1.5 animate-pulse rounded-full bg-rose-500 px-1.5 py-0.5 text-xs font-bold text-white">
+                  {pendingCount}
+                </span>
+              )}
             </Link>
           );
         })}

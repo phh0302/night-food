@@ -69,6 +69,15 @@ CI trên GitHub Actions chạy lint, typecheck, test và build cho mỗi PR.
 - Mỗi lần refresh sẽ đổi sang token mới. Nếu token cũ bị dùng lại sau hơn 1 phút → coi như bị đánh cắp, thu hồi mọi phiên của tài khoản đó.
 - Mọi route API mặc định cần đăng nhập. Route công khai dùng `@Public()`, giới hạn vai trò dùng `@Roles('merchant')`.
 
+## Realtime, tự huỷ đơn và thông báo
+
+- **Realtime (Socket.IO):** trình duyệt kết nối kèm access token. Chủ quán nhận `order:new` và `order:updated` của quán mình, khách nhận `order:updated` của đơn mình.
+- **Tự huỷ đơn:** đặt đơn xong, một job trễ trong BullMQ (Redis) sẽ chuyển đơn sang `EXPIRED` nếu sau `ORDER_ACCEPT_TIMEOUT_SECONDS` (mặc định 300) quán vẫn chưa nhận. Thêm một vòng quét DB mỗi phút, phòng khi Redis tạm chết.
+- **Thông báo đẩy:** chạy `pnpm push:keys`, dán 2 dòng `VAPID_...` vào `.env`, khởi động lại API. Sau đó vào trang Đơn hàng của quán, bấm "Thông báo khi tắt màn hình".
+  - Android / máy tính: dùng được ngay trên Chrome, Edge.
+  - iPhone: phải bấm Chia sẻ → "Thêm vào MH chính", mở app từ màn hình chính rồi mới bật được (giới hạn của iOS).
+- **Cài như app (PWA):** trên điện thoại mở web → menu trình duyệt → "Thêm vào màn hình chính".
+
 ## API chính
 
 | Ai dùng          | Đường dẫn                                                                                                                                                                                                                                            |
@@ -76,6 +85,8 @@ CI trên GitHub Actions chạy lint, typecheck, test và build cho mỗi PR.
 | Ai cũng gọi được | `GET /health`, `GET /stores?lat=&lng=`, `GET /stores/:slug`, `POST /orders/quote`, `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`                                                                                             |
 | Đã đăng nhập     | `GET /auth/me`, `GET /orders/:id` (khách của đơn, chủ quán của đơn, admin)                                                                                                                                                                           |
 | Khách            | `POST /orders`, `GET /orders/me`, `POST /orders/:id/cancel`                                                                                                                                                                                          |
+| Chủ quán (đơn)   | `GET /merchant/orders?scope=active\|history`, `PATCH /merchant/orders/:id/status`                                                                                                                                                                    |
+| Thông báo đẩy    | `GET /push/public-key`, `POST /push/subscribe`, `DELETE /push/subscribe`                                                                                                                                                                             |
 | Chủ quán         | `GET/POST/PATCH /merchant/store`, `PATCH /merchant/store/accepting`, `PUT /merchant/store/hours`, `GET /merchant/menu`, CRUD `/merchant/categories`, `/merchant/menu-items`, `PATCH /merchant/menu-items/:id/availability`, `POST /merchant/uploads` |
 | Admin            | `GET /admin/stores?status=`, `PATCH /admin/stores/:id/status`                                                                                                                                                                                        |
 

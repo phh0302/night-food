@@ -23,7 +23,8 @@
     "db:seed": "pnpm --filter @night-food/api db:seed",
     "db:studio": "pnpm --filter @night-food/api db:studio",
     "test": "pnpm --filter @night-food/api test",
-    "test:e2e": "pnpm --filter @night-food/api test:e2e"
+    "test:e2e": "pnpm --filter @night-food/api test:e2e",
+    "push:keys": "pnpm --filter @night-food/api push:keys"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

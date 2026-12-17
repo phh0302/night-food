@@ -4,12 +4,14 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { ConfiguredIoAdapter } from './realtime/io-adapter';
 import { UPLOAD_DIR } from './uploads/uploads.controller';
 import type { Env } from './config/env';
 
 export function configureApp(app: NestExpressApplication) {
   const config = app.get(ConfigService<Env, true>);
   app.use(cookieParser());
+  app.useWebSocketAdapter(new ConfiguredIoAdapter(app));
   // Sau này chạy sau Nginx: lấy đúng IP thật của client cho rate limit
   app.set('trust proxy', 1);
   app.enableCors({

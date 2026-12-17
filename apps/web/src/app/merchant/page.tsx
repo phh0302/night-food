@@ -4,6 +4,7 @@ import { DAY_LABEL_VI, isOvernight, localDayMinute, minuteToTime } from '@night-
 import Link from 'next/link';
 import { useState } from 'react';
 import { StoreForm } from '@/components/merchant/store-form';
+import { useMerchantOrders } from '@/components/merchant/orders-context';
 import { useMerchantStore } from '@/components/merchant/store-context';
 import { Card, FormError, Toggle } from '@/components/ui';
 import { patchJson } from '@/lib/api';
@@ -28,6 +29,7 @@ const STATUS_BANNER = {
 
 function Overview({ store }: { store: MerchantStore }) {
   const { setStore } = useMerchantStore();
+  const { orders, pendingCount } = useMerchantOrders();
   const { data: menu } = useApiData<MenuData>('/merchant/menu');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +68,22 @@ function Overview({ store }: { store: MerchantStore }) {
       </div>
 
       <p className={`rounded-xl border px-4 py-3 text-sm ${banner.cls}`}>{banner.text}</p>
+
+      {orders.length > 0 && (
+        <Link
+          href="/merchant/orders"
+          className={`flex items-center justify-between rounded-2xl px-5 py-4 font-semibold ${
+            pendingCount ? 'animate-pulse bg-rose-500 text-white' : 'bg-night-900'
+          }`}
+        >
+          <span>
+            {pendingCount
+              ? `🔔 ${pendingCount} đơn mới đang chờ`
+              : `${orders.length} đơn đang xử lý`}
+          </span>
+          <span>Xem →</span>
+        </Link>
+      )}
       <FormError message={error} />
 
       <Card className="flex items-center justify-between gap-4">
