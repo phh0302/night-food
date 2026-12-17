@@ -1,0 +1,88 @@
+import type { Shift, StoreFulfillment, StoreStatus } from '@night-food/shared';
+
+export interface MerchantStore {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  address: string;
+  lat: number;
+  lng: number;
+  phone: string;
+  coverImageUrl: string | null;
+  fulfillment: StoreFulfillment;
+  deliveryRadiusKm: number;
+  deliveryFee: number;
+  minOrder: number;
+  status: StoreStatus;
+  isAcceptingOrders: boolean;
+  hours: Shift[];
+  isOpenNow: boolean;
+}
+
+export type StoreInput = Pick<
+  MerchantStore,
+  | 'name'
+  | 'description'
+  | 'address'
+  | 'lat'
+  | 'lng'
+  | 'phone'
+  | 'fulfillment'
+  | 'deliveryRadiusKm'
+  | 'deliveryFee'
+  | 'minOrder'
+>;
+
+export interface Category {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+export interface MenuOption {
+  id?: string;
+  name: string;
+  extraPrice: number;
+  isAvailable?: boolean;
+}
+
+export interface OptionGroup {
+  id?: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  options: MenuOption[];
+}
+
+export interface MenuItem {
+  id: string;
+  categoryId: string | null;
+  name: string;
+  description: string | null;
+  price: number;
+  imageUrl: string | null;
+  isAvailable: boolean;
+  sortOrder: number;
+  optionGroups: OptionGroup[];
+}
+
+export interface MenuData {
+  categories: Category[];
+  items: MenuItem[];
+}
+
+export interface AdminStoreRow {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  phone: string;
+  status: StoreStatus;
+  createdAt: string;
+  ownerName: string;
+  ownerPhone: string;
+  menuItemCount: number;
+}
+
+export type PublicStore = Omit<MerchantStore, 'status'>;

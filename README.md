@@ -68,6 +68,17 @@ CI trên GitHub Actions chạy lint, typecheck, test và build cho mỗi PR.
 - Mỗi lần refresh sẽ đổi sang token mới. Nếu token cũ bị dùng lại sau hơn 1 phút → coi như bị đánh cắp, thu hồi mọi phiên của tài khoản đó.
 - Mọi route API mặc định cần đăng nhập. Route công khai dùng `@Public()`, giới hạn vai trò dùng `@Roles('merchant')`.
 
+## API chính
+
+| Ai dùng          | Đường dẫn                                                                                                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ai cũng gọi được | `GET /health`, `GET /stores`, `GET /stores/:slug`, `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`                                                                                                                             |
+| Đã đăng nhập     | `GET /auth/me`                                                                                                                                                                                                                                       |
+| Chủ quán         | `GET/POST/PATCH /merchant/store`, `PATCH /merchant/store/accepting`, `PUT /merchant/store/hours`, `GET /merchant/menu`, CRUD `/merchant/categories`, `/merchant/menu-items`, `PATCH /merchant/menu-items/:id/availability`, `POST /merchant/uploads` |
+| Admin            | `GET /admin/stores?status=`, `PATCH /admin/stores/:id/status`                                                                                                                                                                                        |
+
+Ảnh tải lên được lưu ở `apps/api/uploads/` (không commit lên git) và phục vụ tại `/uploads/...`.
+
 ## Quy ước Git
 
 - Nhánh: `feat/...`, `fix/...`, `chore/...`, merge vào `main` qua Pull Request

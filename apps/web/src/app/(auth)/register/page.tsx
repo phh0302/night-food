@@ -7,7 +7,12 @@ import { Button, Field, FormError } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { HOME_BY_ROLE } from '@/lib/roles';
 import { useRedirectIfAuthed } from '@/lib/use-redirect-if-authed';
-import { registerSchema, toFieldErrors, type FieldErrors } from '@/lib/validation';
+import {
+  registerSchema,
+  clearFieldErrorOnInput,
+  toFieldErrors,
+  type FieldErrors,
+} from '@/lib/validation';
 
 const ROLE_CHOICES = [
   { value: 'customer', title: 'Tôi muốn đặt món', hint: 'Tài khoản khách' },
@@ -49,7 +54,12 @@ export default function RegisterPage() {
       <h1 className="text-2xl font-bold">Tạo tài khoản</h1>
       <p className="mt-1 text-slate-400">Chỉ mất 30 giây.</p>
 
-      <form onSubmit={onSubmit} noValidate className="mt-8 flex flex-col gap-4">
+      <form
+        onSubmit={onSubmit}
+        onInput={clearFieldErrorOnInput(setErrors)}
+        noValidate
+        className="mt-8 flex flex-col gap-4"
+      >
         <FormError message={formError} />
 
         <fieldset className="grid grid-cols-2 gap-3">

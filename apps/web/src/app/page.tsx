@@ -1,41 +1,46 @@
+import { StoreList } from '@/components/store-list';
 import { WelcomeCard } from '@/components/welcome-card';
 import { API_URL } from '@/lib/api';
+import type { PublicStore } from '@/lib/types';
 
-async function getApiStatus(): Promise<{ api: boolean; db: boolean }> {
+// Luôn lấy dữ liệu mới: trạng thái "đang mở" đổi theo giờ
+export const dynamic = 'force-dynamic';
+
+async function getStores(): Promise<PublicStore[] | null> {
   try {
-    const res = await fetch(`${API_URL}/health`, { cache: 'no-store' });
-    const body = (await res.json()) as { database?: string };
-    return { api: res.ok, db: body.database === 'ok' };
+    const res = await fetch(`${API_URL}/stores`, { cache: 'no-store' });
+    return res.ok ? ((await res.json()) as PublicStore[]) : null;
   } catch {
-    return { api: false, db: false };
+    return null;
   }
 }
 
-function Dot({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <p className="flex items-center gap-2 text-sm">
-      <span className={`h-2.5 w-2.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-rose-500'}`} />
-      {label}: {ok ? 'đang chạy' : 'chưa kết nối được'}
-    </p>
-  );
-}
-
 export default async function HomePage() {
-  const status = await getApiStatus();
+  const stores = await getStores();
+  const openCount = stores?.filter((s) => s.isOpenNow).length ?? 0;
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-5 py-10">
+    <main className="mx-auto flex max-w-md flex-col gap-6 px-5 py-8">
       <header>
         <h1 className="text-3xl font-bold">Đói lúc nửa đêm?</h1>
-        <p className="mt-2 text-slate-400">Xem quán nào quanh bạn còn mở và đặt món ngay.</p>
+        <p className="mt-2 text-slate-400">
+          {stores
+            ? `${openCount} quán đang mở quanh bạn.`
+            : 'Xem quán nào quanh bạn còn mở và đặt món ngay.'}
+        </p>
       </header>
 
       <WelcomeCard />
 
-      <section className="bg-night-900 flex flex-col gap-2 rounded-2xl p-5">
-        <h2 className="text-sm font-semibold text-slate-300">Trạng thái hệ thống</h2>
-        <Dot ok={status.api} label="API" />
-        <Dot ok={status.db} label="Database" />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Quán ăn đêm</h2>
+        {stores ? (
+          <StoreList stores={stores} />
+        ) : (
+          <p className="rounded-xl bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+            Không kết nối được máy chủ. Kiểm tra API đã chạy chưa (pnpm dev).
+          </p>
+        )}
       </section>
     </main>
   );

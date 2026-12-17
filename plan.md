@@ -225,14 +225,17 @@ AND (
 
 ### Giai đoạn 2 – Phía quán và admin (tuần 2)
 
-- [ ] API + giao diện tạo / sửa quán (chọn vị trí trên bản đồ Leaflet)
-- [ ] Cài giờ mở cửa theo từng ngày, hỗ trợ ca qua nửa đêm
-- [ ] CRUD danh mục, món, nhóm tuỳ chọn, tuỳ chọn
-- [ ] Upload ảnh món (lưu local, sau chuyển sang S3/R2 nếu cần)
-- [ ] Bật/tắt món hết hàng, bật/tắt nhận đơn
-- [ ] Admin: danh sách quán chờ duyệt, duyệt / khoá quán
-- [ ] Unit test cho hàm "quán đang mở" (đủ các ca: thường, qua đêm, đúng nửa đêm, Chủ nhật sang thứ Hai)
-- [ ] **Bản chạy được:** chủ quán tự dựng xong menu, admin duyệt, quán hiện ra công khai
+> Mỗi tài khoản chủ quán quản lý một quán. Quán mới tạo ở trạng thái chờ duyệt, vẫn soạn menu và giờ mở cửa được trong lúc chờ.
+
+- [x] API + giao diện tạo / sửa quán (chọn vị trí trên bản đồ Leaflet, nút "Dùng vị trí hiện tại")
+- [x] Cài giờ mở cửa theo từng ngày, hỗ trợ ca qua nửa đêm, tối đa 3 ca/ngày, nút "Áp dụng cho mọi ngày"
+- [x] CRUD danh mục, món, nhóm tuỳ chọn, tuỳ chọn (có mẫu nhanh: Size, Topping, Mức cay)
+- [x] Upload ảnh món (lưu local, kiểm tra đúng là ảnh bằng magic bytes, tối đa 2MB)
+- [x] Bật/tắt món hết hàng, bật/tắt nhận đơn
+- [x] Admin: danh sách quán theo trạng thái, duyệt / từ chối / tạm khoá / mở lại
+- [x] Unit test cho hàm "quán đang mở" (đủ các ca: thường, qua đêm, đúng nửa đêm, Thứ 7 sang Chủ nhật, máy chủ khác múi giờ)
+- [x] API công khai `GET /stores`, `GET /stores/:slug` + danh sách quán đơn giản trên trang chủ
+- [x] **Bản chạy được:** chủ quán tự dựng xong menu, admin duyệt, quán hiện ra công khai
 
 ### Giai đoạn 3 – Phía khách và đặt đơn (tuần 3)
 

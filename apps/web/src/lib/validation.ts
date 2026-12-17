@@ -37,3 +37,20 @@ export function toFieldErrors(error: z.ZodError): FieldErrors {
   }
   return out;
 }
+
+/**
+ * Gắn vào <form onInput={...}>: sửa ô nào thì xoá lỗi của ô đó ngay,
+ * không bắt người dùng bấm gửi lại mới thấy lỗi biến mất.
+ */
+export function clearFieldErrorOnInput(setErrors: (fn: (e: FieldErrors) => FieldErrors) => void) {
+  return (e: React.FormEvent<HTMLFormElement>) => {
+    const t = e.target as HTMLInputElement;
+    const key = t.name || t.id;
+    if (!key) return;
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const { [key]: _removed, ...rest } = prev;
+      return rest;
+    });
+  };
+}

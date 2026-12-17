@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { UPLOAD_DIR } from './uploads/uploads.controller';
 import type { Env } from './config/env';
 
 export function configureApp(app: NestExpressApplication) {
@@ -15,6 +16,8 @@ export function configureApp(app: NestExpressApplication) {
     origin: config.get('CORS_ORIGIN', { infer: true }).split(','),
     credentials: true,
   });
+  // Ảnh món ăn: phục vụ tĩnh, cache lâu vì tên file là UUID không bao giờ đổi nội dung
+  app.useStaticAssets(UPLOAD_DIR, { prefix: '/uploads/', maxAge: '30d', immutable: true });
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );

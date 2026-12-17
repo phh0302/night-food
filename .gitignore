@@ -12,3 +12,6 @@ Thumbs.db
 *.log
 .vscode/*
 !.vscode/extensions.json
+
+# Ảnh người dùng tải lên
+apps/api/uploads/

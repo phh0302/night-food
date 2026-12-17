@@ -7,7 +7,12 @@ import { Button, Field, FormError } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { HOME_BY_ROLE } from '@/lib/roles';
 import { useRedirectIfAuthed } from '@/lib/use-redirect-if-authed';
-import { loginSchema, toFieldErrors, type FieldErrors } from '@/lib/validation';
+import {
+  loginSchema,
+  clearFieldErrorOnInput,
+  toFieldErrors,
+  type FieldErrors,
+} from '@/lib/validation';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -39,7 +44,12 @@ export default function LoginPage() {
       <h1 className="text-2xl font-bold">Đăng nhập</h1>
       <p className="mt-1 text-slate-400">Chào mừng quay lại, cú đêm 🦉</p>
 
-      <form onSubmit={onSubmit} noValidate className="mt-8 flex flex-col gap-4">
+      <form
+        onSubmit={onSubmit}
+        onInput={clearFieldErrorOnInput(setErrors)}
+        noValidate
+        className="mt-8 flex flex-col gap-4"
+      >
         <FormError message={formError} />
         <Field
           id="phone"

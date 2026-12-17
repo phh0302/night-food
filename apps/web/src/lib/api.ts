@@ -45,7 +45,10 @@ async function parseError(res: Response): Promise<ApiError> {
 
 async function rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  // FormData (upload ảnh) để trình duyệt tự đặt Content-Type kèm boundary
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
   try {
     return await fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'include' });
@@ -95,5 +98,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const postJson = <T>(path: string, body?: unknown) =>
-  api<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
+const send =
+  (method: string) =>
+  <T>(path: string, body?: unknown) =>
+    api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const postJson = send('POST');
+export const patchJson = send('PATCH');
+export const putJson = send('PUT');
+export const del = send('DELETE');
+
+/** Tải ảnh lên, trả về đường dẫn dạng /uploads/xxx.jpg */
+export async function uploadImage(file: File): Promise<string> {
+  if (file.size > 2 * 1024 * 1024) throw new ApiError(400, 'Ảnh tối đa 2MB');
+  const form = new FormData();
+  form.append('file', file);
+  const { url } = await api<{ url: string }>('/merchant/uploads', { method: 'POST', body: form });
+  return url;
+}
+
+/** Đường dẫn ảnh đầy đủ để hiển thị */
+export const imageSrc = (path: string | null | undefined) => (path ? `${API_URL}${path}` : null);
