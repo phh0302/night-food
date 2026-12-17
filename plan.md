@@ -298,8 +298,12 @@ AND (
 
 **Trên máy chủ thật (bạn làm theo DEPLOY.md):**
 
-- [ ] Mua domain, tạo 3 bản ghi DNS (`@`, `www`, `api`) – DEPLOY.md bước 1
-- [ ] Thuê VPS Ubuntu 24.04 ≥ 2GB RAM, chạy `server-setup.sh` – bước 2
+> Chọn **mức 1 – miễn phí**: Oracle Cloud Always Free + tên miền DuckDNS (DEPLOY.md, Phần A).
+> Khi có quán thật dùng (giai đoạn 6) sẽ cân nhắc chuyển sang VPS trả phí + tên miền thật.
+
+- [ ] Đăng ký Oracle Cloud (Home Region Singapore), tạo máy A1 2 OCPU / 12 GB – Phần A2–A3
+- [ ] Mở cổng 80/443 ở Security List, tạo tên miền DuckDNS – A4–A5
+- [ ] Chạy `server-setup.sh` – A6
 - [ ] Clone repo, điền `.env.production`, chạy `bash deploy/deploy.sh` lần đầu – bước 3–5
 - [ ] Tạo tài khoản admin – bước 6
 - [ ] Thêm 3 secret GitHub để tự deploy – bước 8
@@ -471,14 +475,15 @@ Trạng thái: ✅ đang dùng · ⏸ đang ẩn · ❌ đã bỏ
 
 Trạng thái: 📝 mới · 🔧 đang làm · ✅ xong · ⏸ để sau · ❌ không làm
 
-| Mã     | Giai đoạn | Loại          | Hiện tại → Mong muốn (hoặc thêm / bỏ gì)                                       | Trạng thái | Ghi chú                                         |
-| ------ | --------- | ------------- | ------------------------------------------------------------------------------ | ---------- | ----------------------------------------------- |
-| CR-001 | 0         | 🔴 Lỗi chặn   | API không chạy sau khi giải nén (`Cannot find module dist/main`) → chạy được   | ✅         | Bỏ `incremental` trong `apps/api/tsconfig.json` |
-| CR-002 | 1         | 🟡 Thay đổi   | Prisma (không tải được engine) → Drizzle ORM                                   | ✅         | Ghi chú ở giai đoạn 1                           |
-| CR-003 | 2         | 🟠 Lỗi thường | Chọn vị trí trên bản đồ xong vẫn báo "chưa chọn vị trí" → lỗi tự mất           | ✅         | Áp dụng cho mọi form: sửa ô nào, lỗi ô đó mất   |
-| CR-004 | 3         | 🟠 Lỗi thường | Bản đồ ở trang thanh toán đè lên thanh menu khi cuộn → nằm dưới                | ✅         |                                                 |
-| CR-005 | 4         | 🟠 Lỗi thường | Bấm "Nhận đơn" xong nút bước tiếp kẹt "Đang xử lý…" → bấm tiếp được            | ✅         |                                                 |
-| CR-006 | 4         | 🟠 Lỗi thường | Tắt API bị treo khi Redis không chạy → tắt trong vài giây                      | ✅         |                                                 |
-| CR-007 | 5         | 🟡 Thay đổi   | Nginx + certbot → Caddy (HTTPS tự động, ít cấu hình)                           | ✅         | Ghi chú ở giai đoạn 5                           |
-| CR-008 | 5         | 🟠 Lỗi thường | `deploy.sh` tự ghi đè chính nó khi lấy code mới → chạy lại bằng bản mới tải về | ✅         | Phát hiện khi chạy thử deploy                   |
-| CR-009 |           |               |                                                                                | 📝         | _Yêu cầu tiếp theo ghi vào đây_                 |
+| Mã     | Giai đoạn | Loại          | Hiện tại → Mong muốn (hoặc thêm / bỏ gì)                                       | Trạng thái | Ghi chú                                                |
+| ------ | --------- | ------------- | ------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------ |
+| CR-001 | 0         | 🔴 Lỗi chặn   | API không chạy sau khi giải nén (`Cannot find module dist/main`) → chạy được   | ✅         | Bỏ `incremental` trong `apps/api/tsconfig.json`        |
+| CR-002 | 1         | 🟡 Thay đổi   | Prisma (không tải được engine) → Drizzle ORM                                   | ✅         | Ghi chú ở giai đoạn 1                                  |
+| CR-003 | 2         | 🟠 Lỗi thường | Chọn vị trí trên bản đồ xong vẫn báo "chưa chọn vị trí" → lỗi tự mất           | ✅         | Áp dụng cho mọi form: sửa ô nào, lỗi ô đó mất          |
+| CR-004 | 3         | 🟠 Lỗi thường | Bản đồ ở trang thanh toán đè lên thanh menu khi cuộn → nằm dưới                | ✅         |                                                        |
+| CR-005 | 4         | 🟠 Lỗi thường | Bấm "Nhận đơn" xong nút bước tiếp kẹt "Đang xử lý…" → bấm tiếp được            | ✅         |                                                        |
+| CR-006 | 4         | 🟠 Lỗi thường | Tắt API bị treo khi Redis không chạy → tắt trong vài giây                      | ✅         |                                                        |
+| CR-007 | 5         | 🟡 Thay đổi   | Nginx + certbot → Caddy (HTTPS tự động, ít cấu hình)                           | ✅         | Ghi chú ở giai đoạn 5                                  |
+| CR-008 | 5         | 🟠 Lỗi thường | `deploy.sh` tự ghi đè chính nó khi lấy code mới → chạy lại bằng bản mới tải về | ✅         | Phát hiện khi chạy thử deploy                          |
+| CR-009 | 5         | 🟡 Thay đổi   | Deploy trên VPS trả phí → mức miễn phí: Oracle Cloud + DuckDNS                 | ✅         | `server-setup.sh` tự nhận máy Oracle; DEPLOY.md Phần A |
+| CR-010 |           |               |                                                                                | 📝         | _Yêu cầu tiếp theo ghi vào đây_                        |

@@ -25,6 +25,8 @@ Kết quả cuối cùng:
 
 ---
 
+> **Muốn chạy miễn phí (0 đồng)?** Làm theo **[Phần A – Oracle Cloud + DuckDNS](#phần-a--miễn-phí-oracle-cloud--duckdns)** ở cuối file thay cho bước 0–2, rồi quay lại làm tiếp từ **bước 3**.
+
 ## Bước 0 – Chuẩn bị
 
 | Cần có                       | Gợi ý                                                                                                                                                                                         |
@@ -286,3 +288,125 @@ df -h && free -h            # dung lượng ổ cứng, RAM
 | Chủ quán không nhận đơn realtime                  | Bật đám mây cam Cloudflare nhưng tắt WebSocket                                  | Cloudflare → Network → bật **WebSockets**                                                                 |
 | Không bật được thông báo đẩy                      | Thiếu `VAPID_...` trong `.env.production`, hoặc iPhone chưa "Thêm vào MH chính" | Điền key, deploy lại; trên iPhone mở từ màn hình chính                                                    |
 | Deploy GitHub Actions lỗi `ssh: handshake failed` | Sai `VPS_SSH_KEY`                                                               | Dán lại toàn bộ private key, gồm dòng `-----BEGIN` và `-----END`                                          |
+
+---
+
+## Phần A – Miễn phí: Oracle Cloud + DuckDNS
+
+Thay cho **bước 0, 1, 2** ở trên. Làm xong phần này thì quay lại làm tiếp từ **bước 3**.
+
+|          | Dùng                                                  | Chi phí |
+| -------- | ----------------------------------------------------- | ------- |
+| Máy chủ  | Oracle Cloud "Always Free": máy ARM 2 nhân, 12 GB RAM | 0đ      |
+| Tên miền | DuckDNS: `ten-ban-chon.duckdns.org`                   | 0đ      |
+| HTTPS    | Let's Encrypt (Caddy tự lo)                           | 0đ      |
+
+> ⚠️ **Cần biết trước:**
+>
+> - Khu vực đông người dùng hay **hết máy miễn phí**, có khi phải thử lại nhiều ngày.
+> - Oracle **có thể thu hồi máy** nếu trong 7 ngày CPU, mạng và RAM đều rất thấp (web ít người dùng dễ rơi vào). Vì vậy **phải tải bản sao lưu về máy mình mỗi tuần** (bước A7).
+> - Khi có quán thật dùng, nên chuyển sang VPS trả phí; dữ liệu chuyển được nguyên vẹn bằng sao lưu và khôi phục.
+
+### A1. Tạo SSH key trên Windows
+
+Giống bước 0: `ssh-keygen -t ed25519`, rồi lấy nội dung `id_ed25519.pub`.
+
+### A2. Đăng ký Oracle Cloud
+
+1. Vào trang Oracle Cloud Free Tier, bấm **Start for free**.
+2. **Home Region:** chọn **Singapore** (hoặc **Japan East – Tokyo** nếu Singapore hay hết máy).
+   **Không đổi được về sau**, và máy miễn phí chỉ tạo được ở Home Region.
+3. Xác minh bằng thẻ thanh toán (Oracle có thể tạm giữ một khoản nhỏ rồi hoàn lại).
+4. **Không** bấm nâng cấp lên tài khoản trả phí.
+
+### A3. Tạo máy
+
+**Menu ☰ → Compute → Instances → Create instance**:
+
+| Mục          | Chọn                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Name         | `night-food`                                                                                                         |
+| Image        | **Canonical Ubuntu 24.04** (bản thường, không chọn Minimal)                                                          |
+| Shape        | **Ampere → VM.Standard.A1.Flex**, **2 OCPU, 12 GB RAM**. Không chọn nhiều hơn: vượt hạn mức miễn phí thì máy bị khoá |
+| Networking   | Create new virtual cloud network + public subnet, bật **Assign a public IPv4 address**                               |
+| Add SSH keys | **Paste public keys**: dán dòng `ssh-ed25519 ...`                                                                    |
+| Boot volume  | Để mặc định (~50 GB, trong hạn mức 200 GB miễn phí)                                                                  |
+
+Bấm **Create**. Nếu báo **"Out of capacity"**: đổi **Availability Domain** khác (nếu có) hoặc thử lại sau vài giờ; sáng sớm thường dễ hơn.
+
+Máy chạy xong (chấm xanh **Running**) → ghi lại **Public IP address**.
+
+### A4. Mở cổng 80 và 443 trên Oracle
+
+Oracle chặn cổng ở 2 chỗ. Chỗ thứ nhất (trong máy) `server-setup.sh` tự mở; chỗ thứ hai bạn mở trên web:
+
+Trang máy vừa tạo → mục **Primary VNIC** → bấm tên **Subnet** → **Security Lists** → **Default Security List** → **Add Ingress Rules**, thêm 3 dòng:
+
+| Source CIDR | IP Protocol | Destination Port |
+| ----------- | ----------- | ---------------- |
+| `0.0.0.0/0` | TCP         | `80`             |
+| `0.0.0.0/0` | TCP         | `443`            |
+| `0.0.0.0/0` | UDP         | `443`            |
+
+> Giao diện Oracle có thể đổi tên một số mục; tìm **Security List** hoặc **Ingress Rules** của subnet là đúng.
+
+### A5. Tên miền miễn phí DuckDNS
+
+1. Vào **duckdns.org**, đăng nhập bằng GitHub hoặc Google.
+2. Ô **sub domain**: gõ tên muốn dùng (vd `nightfood-ha`) → **add domain**.
+3. Ô **current ip** của tên đó: điền **Public IP** của máy Oracle → **update ip**.
+
+Tên miền của bạn là `nightfood-ha.duckdns.org`. DuckDNS tự trỏ luôn mọi tên con (`api.nightfood-ha.duckdns.org`, `www...`) về cùng IP.
+
+**Kiểm tra** (đợi 1–2 phút):
+
+```powershell
+nslookup nightfood-ha.duckdns.org
+nslookup api.nightfood-ha.duckdns.org
+```
+
+Cả hai ra đúng IP Oracle là được.
+
+### A6. Cài đặt máy
+
+Máy Oracle đăng nhập bằng user **`ubuntu`** (không phải `root`):
+
+```powershell
+scp deploy/server-setup.sh ubuntu@IP-ORACLE:~/
+ssh ubuntu@IP-ORACLE "sudo bash ~/server-setup.sh"
+```
+
+Script tự nhận ra máy Oracle: mở cổng 80, 443 trong máy, tạo user `deploy`, cài Docker, bật tự vá bảo mật…
+
+**Kiểm tra:** mở cửa sổ PowerShell mới, chạy `ssh deploy@IP-ORACLE`, rồi `docker run --rm hello-world`.
+
+→ Giờ quay lại làm tiếp từ **bước 3**. Ở **bước 4**, điền:
+
+```
+DOMAIN=nightfood-ha.duckdns.org
+```
+
+Web sẽ ở `https://nightfood-ha.duckdns.org`, API ở `https://api.nightfood-ha.duckdns.org`.
+
+### A7. Tải bản sao lưu về máy mỗi tuần (bắt buộc với máy miễn phí)
+
+Trên máy Windows:
+
+````powershell
+New-Item -ItemType Directory -Force D:
+ight-food-backups | Out-Null
+scp "deploy@IP-ORACLE:night-food/backups/*.sql.gz" D:
+ight-food-backups```
+
+Máy Oracle bị thu hồi thì tạo máy mới (A3–A6), deploy lại, rồi khôi phục từ bản sao lưu (mục "Sao lưu và khôi phục database").
+
+### Lỗi hay gặp với Oracle + DuckDNS
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Không vào được web, `curl http://IP` treo | Chưa mở cổng ở Security List (A4) |
+| Caddy báo lỗi xin chứng chỉ cho `api.` hoặc `www.` | `nslookup` 2 tên đó; nếu không ra IP thì báo mình để đổi cấu hình |
+| Tạo máy báo "Out of capacity" nhiều ngày | Chuyển sang VPS trả phí rẻ, làm theo bước 0–2 ở đầu file |
+| Máy bị "Stopped" / "disabled" | Kiểm tra lại máy có đúng 2 OCPU / 12 GB không; tải ngay bản sao lưu nếu còn đăng nhập được |
+
+````
